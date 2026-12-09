@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>汽车出口 SOP 风险控制工作台 V1.3</title>
+<title>汽车出口 SOP 风险控制工作台 V1.4</title>
 <style>
 :root{
   --navy:#1F3864; --blue:#2E5C8A; --line:#DDE3EC; --bg:#F4F6F9;
@@ -135,6 +135,14 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 #pasteText{width:100%;min-height:62px;border:1px solid #CBD3DF;border-radius:6px;padding:6px 8px;font-size:12px;resize:vertical}
 .muted{color:var(--muted);font-size:11px}
 
+/* ---------- tabs & type badge ---------- */
+.tabs{display:flex;gap:6px;margin-bottom:10px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.tab{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:6px;padding:5px 14px;cursor:pointer;font-size:12.5px}
+.tab.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+.typebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#F3F7FC;border:1px solid #D8E3F0;
+  border-radius:6px;padding:7px 10px;margin-top:10px;font-size:12.5px}
+.typebar b{color:var(--navy)}
+
 /* ---------- modal ---------- */
 .modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:24px}
 .modal-box{background:#fff;border-radius:10px;width:min(900px,100%);max-height:82vh;display:flex;flex-direction:column;padding:14px}
@@ -165,16 +173,17 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
 <div class="topbar">
   <h1>汽车出口 SOP 风险控制工作台</h1>
-  <span class="ver">V1.3</span>
+  <span class="ver">V1.4</span>
   <span class="spacer"></span>
-  <span class="tag">附件 → AI 查核纠错 → 人工审核签字 → 归档</span>
+  <span class="tag">甄别录入 → 修正确认 → AI 查核 → 人工核验 → 存档</span>
 </div>
 
 <div class="steps">
-  <div class="step on" id="s1"><span class="num">1</span>录入业务要素</div>
-  <div class="step" id="s2"><span class="num">2</span>AI 规则查核</div>
-  <div class="step" id="s3"><span class="num">3</span>人工复核签字</div>
-  <div class="step" id="s4"><span class="num">4</span>归档导出</div>
+  <div class="step on" id="s1"><span class="num">1</span>信息甄别与录入</div>
+  <div class="step" id="s2"><span class="num">2</span>信息修正与确认</div>
+  <div class="step" id="s3"><span class="num">3</span>AI 规则查核</div>
+  <div class="step" id="s4"><span class="num">4</span>人工核验</div>
+  <div class="step" id="s5"><span class="num">5</span>记录存档</div>
 </div>
 
 <div class="layout">
@@ -214,24 +223,73 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
     </div>
   </div>
 
-  <!-- 附件 -->
+  <!-- 信息甄别与录入 -->
   <div class="card">
-    <h3><span class="dot"></span>二、附件与自动填表</h3>
+    <h3><span class="dot"></span>二、信息甄别与录入</h3>
     <div class="body">
-      <div class="dropzone" id="dropzone">
-        <b>拖拽合同 / 车辆手续到这里</b>，或点击选择文件<br>
-        <span class="muted">支持 PDF、DOCX、TXT、PNG、JPG　·　文件只存在你本机浏览器，不上传任何服务器</span>
-      </div>
-      <input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg" style="display:none">
-      <div class="filelist" id="fileList"></div>
-
-      <div class="bar" style="margin-top:10px">
-        <button class="btn btn-sm" id="extractAllBtn">全部解析</button>
-        <button class="btn btn-sm" id="applyHighBtn">应用全部高置信</button>
-        <span class="muted" id="extractHint">尚未解析。合同 PDF / DOCX 可自动抽字段；图片需 OCR。</span>
+      <div class="tabs">
+        <button class="tab on" data-tab="contract">合同文件</button>
+        <button class="tab" data-tab="chat">聊天截图</button>
       </div>
 
-      <div id="extractPanel"></div>
+      <!-- 合同 -->
+      <div id="tabContract">
+        <div class="dropzone" id="dropzone">
+          <b>拖拽合同 / 车辆手续到这里</b>，或点击选择文件<br>
+          <span class="muted">支持 PDF、DOCX、TXT、PNG、JPG　·　文件只存在你本机浏览器，不上传任何服务器</span>
+        </div>
+        <input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg" style="display:none">
+        <div class="filelist" id="fileList"></div>
+
+        <div id="contractTypeBar" class="typebar hide">
+          <span class="muted">识别为</span>
+          <b id="contractTypeName">—</b>
+          <span class="conf" id="contractTypeConf"></span>
+          <select id="contractTypeSel" style="max-width:150px">
+            <option value="export">外贸合同</option>
+            <option value="purchase">采购合同</option>
+            <option value="freight">货代合同</option>
+            <option value="lease">融资/租赁合同</option>
+            <option value="used">二手车收购协议</option>
+            <option value="other">其他/框架协议</option>
+          </select>
+          <span class="muted" id="contractTypeHint"></span>
+        </div>
+        <div id="typeFields"></div>
+
+        <div class="bar" style="margin-top:10px">
+          <button class="btn btn-sm" id="extractAllBtn">全部解析</button>
+          <button class="btn btn-sm" id="applyHighBtn">应用全部高置信</button>
+          <span class="muted" id="extractHint">尚未解析。合同 PDF / DOCX 可自动抽字段；图片需 OCR。</span>
+        </div>
+
+        <div id="extractPanel"></div>
+
+        <details style="margin-top:10px">
+          <summary class="muted" style="cursor:pointer">扫描件抽不出来？把合同关键段落粘进来（离线可用）</summary>
+          <div style="margin-top:8px">
+            <textarea id="pasteText" placeholder="粘贴合同或手续里的关键段落，例如：&#10;合同编号：HT-2026-0188　买方：Almaty Auto Group&#10;贸易术语 DDP，账期 60 天，预付 20%　合同金额 380 万元 24 台"></textarea>
+            <div class="bar" style="margin-top:6px">
+              <button class="btn btn-sm" id="pasteExtractBtn">解析这段文本</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- 聊天截图 -->
+      <div id="tabChat" class="hide">
+        <div class="dropzone" id="chatDrop">
+          <b>拖拽聊天截图到这里</b>（微信/WhatsApp/邮件截图）<br>
+          <span class="muted">OCR 后按三类关键词扫描：风险词 / 交易要素 / 承诺信号</span>
+        </div>
+        <input type="file" id="chatInput" multiple accept=".png,.jpg,.jpeg" style="display:none">
+        <div class="filelist" id="chatList"></div>
+        <div class="bar" style="margin-top:10px">
+          <button class="btn btn-sm" id="chatScanBtn">识别并扫描关键词</button>
+          <span class="muted" id="chatHint">聊天提醒只作线索，不参与风险打分。</span>
+        </div>
+        <div id="chatAlerts"></div>
+      </div>
 
       <div id="textModal" class="modal hide">
         <div class="modal-box">
@@ -240,16 +298,6 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
           <div class="bar" style="margin-top:8px"><button class="btn btn-sm" id="modalCopy">复制全文</button><span class="muted">抽出来的字段不对？把全文丢给任意大模型，让它按字段输出，比正则准。</span></div>
         </div>
       </div>
-
-      <details style="margin-top:10px">
-        <summary class="muted" style="cursor:pointer">扫描件抽不出来？把合同关键段落粘进来（离线可用）</summary>
-        <div style="margin-top:8px">
-          <textarea id="pasteText" placeholder="粘贴合同或手续里的关键段落，例如：&#10;合同编号：HT-2026-0188　买方：Almaty Auto Group&#10;贸易术语 DDP，账期 60 天，预付 20%　合同金额 380 万元 24 台"></textarea>
-          <div class="bar" style="margin-top:6px">
-            <button class="btn btn-sm" id="pasteExtractBtn">解析这段文本</button>
-          </div>
-        </div>
-      </details>
     </div>
   </div>
 
@@ -838,6 +886,7 @@ function collect(){
 }
 
 function runCheck(){
+  if(EXTRACT.length && !CONFIRMED){ toast("请先在第 2 步确认字段，再进入查核"); return; }
   const type = v("bizType");
   const f = [];
   RULES.forEach(r=>{
@@ -865,7 +914,7 @@ function runCheck(){
   $("meta").innerHTML = `业务类型：${$("bizType").selectedOptions[0].text}　｜　红灯 <b style="color:#C00000">${red}</b> 项　黄灯 <b style="color:#9C6500">${amber}</b> 项　｜　${STATE.ts}`;
 
   renderFindings();
-  updateSteps(2);
+  updateSteps(3);
   updateGate();
   toast(`查核完成：${red} 红 / ${amber} 黄`);
 }
@@ -927,8 +976,9 @@ function updateGate(){
 }
 
 function updateSteps(k){
-  ["s1","s2","s3","s4"].forEach((id,i)=>{
-    const el=$(id); el.classList.remove("on","done");
+  ["s1","s2","s3","s4","s5"].forEach((id,i)=>{
+    const el=$(id); if(!el) return;
+    el.classList.remove("on","done");
     if(i+1<k) el.classList.add("done");
     if(i+1===k) el.classList.add("on");
   });
@@ -969,6 +1019,7 @@ ${F || "（无）"}
    ========================================================= */
 const ATTACH = [];   // {id,name,size,type,blob,text,status}
 const EXTRACT = [];  // {key,label,value,target,conf,snippet,source,conflict,applied}
+let CONFIRMED = false;
 let _db = null;
 
 function idb(){
@@ -1269,6 +1320,7 @@ function runExtract(text, source){
     });
   }
   renderExtract();
+  showContractType(text, source);
   $("extractHint").textContent = `已从「${source}」抽到 ${EXTRACT.length - before} 个候选字段，逐条确认后点「应用」。`;
 }
 
@@ -1281,6 +1333,7 @@ function renderExtract(){
       : `<span class="conf low" title="只进报告与 JSON，不直接填表">参考</span>`;
     return `
     <tr class="${e.conflict ? "conflict" : ""}">
+      <td style="width:28px"><input type="checkbox" data-cf="${i}" ${e.confirmed ? "checked" : ""} title="确认这条准确"></td>
       <td>${e.label}${e.conflict ? ' <span class="conf mid">冲突</span>' : ""}</td>
       <td><b>${e.value}</b></td>
       <td><span class="conf ${e.conf === "high" ? "high" : e.conf === "mid" ? "mid" : "low"}">${e.conf === "high" ? "高" : e.conf === "mid" ? "中" : "低"}</span></td>
@@ -1288,10 +1341,35 @@ function renderExtract(){
       <td>${last}</td>
     </tr>`;
   }).join("");
+
+  const done = EXTRACT.filter(e => e.confirmed).length;
   box.innerHTML = `<table class="ext-table">
-      <tr><th>字段</th><th>抽取值</th><th>置信</th><th>来源片段</th><th></th></tr>${rows}</table>`;
+      <tr><th></th><th>字段</th><th>抽取值</th><th>置信</th><th>来源片段</th><th></th></tr>${rows}</table>
+    <div class="bar" style="margin-top:8px">
+      <button class="btn btn-sm" id="cfHighBtn">勾选全部高置信</button>
+      <button class="btn btn-sm btn-primary" id="cfDoneBtn">确认并进入查核（${done}/${EXTRACT.length}）</button>
+      <span class="muted">未勾选的字段不会进入查核</span>
+    </div>`;
+
   box.querySelectorAll("[data-ex]").forEach(b => {
     b.addEventListener("click", () => { applyExtract(+b.dataset.ex); });
+  });
+  box.querySelectorAll("[data-cf]").forEach(cb => {
+    cb.addEventListener("change", () => {
+      EXTRACT[+cb.dataset.cf].confirmed = cb.checked;
+      renderExtract();
+    });
+  });
+  $("cfHighBtn").addEventListener("click", () => {
+    EXTRACT.forEach(e => { if(e.conf === "high" && !e.conflict) e.confirmed = true; });
+    renderExtract();
+  });
+  $("cfDoneBtn").addEventListener("click", () => {
+    const pend = EXTRACT.filter(e => !e.confirmed).length;
+    CONFIRMED = true;
+    updateSteps(2);
+    toast(pend ? `已确认 ${EXTRACT.length - pend} 项，还有 ${pend} 项未确认（不会进入查核）` : "全部字段已确认，可进入查核");
+    if(pend) { /* 允许继续，但提示 */ }
   });
 }
 
@@ -1348,6 +1426,152 @@ async function extractOne(rec){
 }
 
 /* =========================================================
+   3.6 合同分类 / 确认闸门 / 聊天扫描（v1.4）
+   ========================================================= */
+const CONTRACT_TYPES = [
+  { key:"export",  name:"外贸合同",        kw:["FOB","CIF","CFR","DAP","DDP","报关","出口","Buyer","信用证","提单","装箱单","目的港","外汇","invoice","packing"] },
+  { key:"purchase",name:"采购合同",        kw:["采购","供货","车源","4S","增值税发票","大绿本","交车","质损","退车","定金","车商"] },
+  { key:"freight", name:"货代合同",        kw:["订舱","运价","拖车","滞箱费","滞期费","NVOCC","放单","电放","舱位","报关行","THC"] },
+  { key:"lease",   name:"融资/租赁合同",   kw:["租赁","融资","租金","首付","租期","残值","回购","利率","IRR","所有权转移","抵押","保证金"] },
+  { key:"used",    name:"二手车收购协议",  kw:["收购","车况","检测报告","过户","瑕疵担保","退车","违章","里程","收购价","评估"] },
+];
+
+const TYPE_FIELDS = {
+  export:  ["客户","国别","合同号","金额","数量","Incoterms","装运港","目的港","付款方式","预付比例","账期","交货期","认证责任","售后责任","违约条款","仲裁地","签字盖章"],
+  purchase:["供应商","车源类型","数量","单价","总价","定金比例","交车时间","发票类型","大绿本","质损责任","退车条款","违约金"],
+  freight: ["货代名称","NVOCC","航线","运价","订舱费","滞箱费分担","保险责任","赔付上限","放单条件","时效承诺"],
+  lease:   ["资金方","租赁物VIN","融资额","首付比例","租期","租金","残值/回购价","利率","保险","违约处置","所有权转移条件"],
+  used:    ["卖方","VIN","车况等级","检测分","收购价","付款方式","过户时限","瑕疵担保","退车条件","违章/抵押处理"],
+  other:   ["按合同实际填写"],
+};
+
+let CONTRACT_TEXT = "";
+let CONTRACT_TYPE = "";
+
+function classifyContract(text){
+  const t = (text || "").toLowerCase();
+  const scored = CONTRACT_TYPES.map(ct => ({
+    key: ct.key, name: ct.name,
+    score: ct.kw.reduce((s, w) => s + (t.split(w.toLowerCase()).length - 1), 0)
+  })).sort((a, b) => b.score - a.score);
+  const top = scored[0], second = scored[1];
+  const gap = top.score - (second ? second.score : 0);
+  return { top, second, gap, sure: top.score > 0 && gap >= 2, scores: scored };
+}
+
+function showContractType(text, source){
+  CONTRACT_TEXT = text || CONTRACT_TEXT;
+  const r = classifyContract(CONTRACT_TEXT);
+  const bar = $("contractTypeBar");
+  bar.classList.remove("hide");
+  $("contractTypeName").textContent = r.top.score > 0 ? r.top.name : "未识别";
+  $("contractTypeConf").className = "conf " + (r.sure ? "high" : "mid");
+  $("contractTypeConf").textContent = r.sure ? "高" : "待确认";
+  $("contractTypeHint").textContent = r.sure
+    ? `关键词命中 ${r.top.score} 分，领先 ${r.gap} 分`
+    : `与第二名仅差 ${r.gap} 分，请人工确认类型`;
+  CONTRACT_TYPE = r.sure ? r.top.key : "";
+  $("contractTypeSel").value = CONTRACT_TYPE || "other";
+  renderTypeFields();
+}
+
+function renderTypeFields(){
+  const type = $("contractTypeSel").value;
+  const list = TYPE_FIELDS[type] || TYPE_FIELDS.other;
+  const findVal = (label) => {
+    const hit = EXTRACT.find(e => e.label === label || e.label.indexOf(label) >= 0 || label.indexOf(e.label) >= 0);
+    return hit ? `<b>${hit.value}</b>` : `<span class="muted">未识别</span>`;
+  };
+  const rows = list.map(f => `<tr><td style="width:120px;background:#F7F9FC">${f}</td><td>${findVal(f)}</td></tr>`).join("");
+  $("typeFields").innerHTML = `<div style="margin-top:8px">
+    <div class="muted" style="margin-bottom:4px">${(CONTRACT_TYPES.find(c=>c.key===type)||{name:"其他"}).name} · 核心要素核对（未识别项请手工补）</div>
+    <table class="ext-table">${rows}</table></div>`;
+}
+
+/* ---- 聊天关键词库 ---- */
+const CHAT_KW = [
+  { cls:"A", lvl:"red", words:["私户","个人账户","私人账户","私人卡"], cat:"资金", d:"收款走个人账户，三流不一致，反洗钱高风险", fix:"改对公账户；已收的原路退回重收", apply:{ id:"payPath", v:"第三方个人账户" } },
+  { cls:"A", lvl:"red", words:["不开票","不开发票","少开票","无票"], cat:"单证", d:"无进项票，退税池作废，且涉嫌虚开", fix:"要求开票；无票车源不得进退税池", apply:{ id:"invoice", v:"无票" } },
+  { cls:"A", lvl:"red", words:["账外返点","返点","回扣","好处费"], cat:"合规", d:"商业贿赂 + 账实不符，刑事风险", fix:"一律走公司账户与合同条款，禁止账外" },
+  { cls:"A", lvl:"red", words:["双清包税","包税","灰关","低价清关"], cat:"清关", d:"灰关操作，补税、罚款、刑责全在出口商", fix:"改正规报关；该路径为红灯", apply:{ id:"declValue", v:"明显低报" } },
+  { cls:"A", lvl:"red", words:["改单","洗产地","转口"], cat:"清关", d:"改单即违规；转口洗产地触发反规避调查", fix:"锁定三单一致，禁止改单与洗产地" },
+  { cls:"A", lvl:"red", words:["调表","泡水","事故车","火烧"], cat:"车源", d:"隐瞒重大车况属欺诈性陈述，退车+赔付", fix:"第三方检测并显性标注，未披露不得上架" },
+  { cls:"A", lvl:"red", words:["套证","借资质","挂靠"], cat:"单证", d:"借资质出口，数据不落地，稽查倒查全责", fix:"改自营或合规代理，报送实际委托方" },
+  { cls:"A", lvl:"amber", words:["代付运费","垫运费","代垫"], cat:"物流", d:"代垫运费无合同依据，易形成坏账", fix:"签补充协议并约定垫付上限与回收期" },
+  { cls:"A", lvl:"amber", words:["拆单","分单"], cat:"单证", d:"拆单规避审批或额度，稽查高风险", fix:"合并计算，按实际金额走审批档位" },
+  { cls:"A", lvl:"amber", words:["独家","包销"], cat:"渠道", d:"独家=授信，必须带采购目标与退出条款", fix:"补退出条款；未达标可降级/终止", apply:{ id:"exclusive", v:"是" } },
+  { cls:"A", lvl:"amber", words:["压价","砍价","再降"], cat:"价格", d:"压价可能压缩到毛利红线以下", fix:"按毛利底线复核，低于 4% 需升档审批" },
+  { cls:"B", lvl:"info", words:["定金","订金","预付","预付款","首付"], cat:"交易要素", d:"对话涉及预付款安排，请核对是否与合同一致", fix:"核对预付比例、收款主体、到账时间" },
+  { cls:"B", lvl:"info", words:["水单","回款","到账","已付","付款凭证"], cat:"交易要素", d:"出现付款凭证线索，需做三流合一核对", fix:"核对收款方=合同主体、金额=发票金额" },
+  { cls:"B", lvl:"info", words:["账期","尾款","月结","分期"], cat:"交易要素", d:"涉及账期安排，需确认是否在红线内", fix:"成熟市场≤60天、欧洲≤45天、新兴预付≥30%", apply:{ id:"term", v:"60" } },
+  { cls:"B", lvl:"info", words:["合同","协议","签约","盖章","签字"], cat:"交易要素", d:"涉及书面文件，需确认是否已签署盖章", fix:"核对签字盖章页与合同主体一致性" },
+  { cls:"B", lvl:"info", words:["采购","报价","单价","总价","金额"], cat:"交易要素", d:"涉及价格条款，请核对与合同金额一致", fix:"核对单价×数量=总价，含税费口径" },
+  { cls:"C", lvl:"info", words:["同意","可以","没问题","就这么定","说好了","定下来","确认"], cat:"承诺", d:"聊天里的“同意”在法律上是承诺，合同没写就等于漏洞", fix:"把答应的事写成补充协议或邮件确认" },
+];
+
+function scanChat(text, source){
+  const out = [];
+  const t = text || "";
+  for(const k of CHAT_KW){
+    const hit = k.words.find(w => t.indexOf(w) >= 0);
+    if(!hit) continue;
+    const idx = t.indexOf(hit);
+    out.push({ cls:k.cls, lvl:k.lvl, word:hit, cat:k.cat, d:k.d, fix:k.fix,
+               apply:k.apply || null, source,
+               snip: t.slice(Math.max(0, idx-24), Math.min(t.length, idx+hit.length+24)).replace(/\s+/g," ") });
+  }
+  return out;
+}
+
+const CHAT = [];        // {id,name,size,blob,text,status}
+const CHAT_ALERTS = []; // scan results
+
+function renderChat(){
+  const list = $("chatList");
+  list.innerHTML = CHAT.length ? CHAT.map(c => {
+    const st = c.status || "待识别";
+    const cls = st.indexOf("已识别") === 0 ? "ok" : st.indexOf("失败") === 0 ? "bad" : "wait";
+    return `<div class="filerow">
+      <img class="thumb" src="${c.url || ""}" alt="">
+      <span class="fname">${c.name}</span>
+      <span class="ftag">${fmtSize(c.size)}</span>
+      <span class="fstat ${cls}">${st}</span>
+      <button class="btn btn-sm" data-cact="del" data-id="${c.id}">删除</button>
+    </div>`;
+  }).join("") : `<div class="muted" style="padding:4px 2px">还没有聊天截图。</div>`;
+}
+
+function renderChatAlerts(){
+  const box = $("chatAlerts");
+  if(!CHAT_ALERTS.length){ box.innerHTML = ""; return; }
+  const order = { A:0, B:1, C:2 };
+  const rows = [...CHAT_ALERTS].sort((a,b)=>order[a.cls]-order[b.cls]).map((a,i)=>`
+    <div class="finding ${a.lvl==="red"?"red":a.lvl==="amber"?"amber":"info"}">
+      <div class="t"><span>${a.cls} 类 · ${a.cat}　命中「${a.word}」</span>
+        <span class="ref">${a.source}</span></div>
+      <div class="d">${a.d}</div>
+      <div class="fix">建议：${a.fix}</div>
+      <div class="muted" style="margin-top:4px">原文：${a.snip}</div>
+      ${a.apply ? `<div style="margin-top:6px"><button class="btn btn-sm" data-chatapply="${i}">转为查核项</button></div>` : ""}
+    </div>`).join("");
+  box.innerHTML = `<div style="margin-top:10px"><b style="color:#1F3864">聊天提醒（${CHAT_ALERTS.length}）</b>
+    <span class="muted">　A 风险 ${CHAT_ALERTS.filter(x=>x.cls==="A").length} · B 要素 ${CHAT_ALERTS.filter(x=>x.cls==="B").length} · C 承诺 ${CHAT_ALERTS.filter(x=>x.cls==="C").length}</span></div>${rows}`;
+  box.querySelectorAll("[data-chatapply]").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      const a = [...CHAT_ALERTS].sort((x,y)=>order[x.cls]-order[y.cls])[+b.dataset.chatapply];
+      const el = document.getElementById(a.apply.id);
+      if(!el){ toast("主表没有对应字段"); return; }
+      if(el.tagName === "SELECT"){
+        const opt = [...el.options].find(o => o.text === a.apply.v || o.value === a.apply.v);
+        if(opt) el.value = opt.value || opt.text; else toast("下拉里没有该选项");
+      } else el.value = a.apply.v;
+      el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"), 2000);
+      toast("已写入：" + a.apply.id);
+    });
+  });
+}
+
+/* =========================================================
    4. 报告
    ========================================================= */
 function buildReport(){
@@ -1365,6 +1589,8 @@ function buildReport(){
   if(d.contractNo) meta.push(["合同编号", d.contractNo]);
   if(d.vinCode) meta.push(["VIN", d.vinCode]);
   if(d.signDate) meta.push(["签约日期", d.signDate]);
+  if(CONTRACT_TYPE) meta.push(["合同类型", (CONTRACT_TYPES.find(c=>c.key===CONTRACT_TYPE)||{name:"其他"}).name]);
+  if(CHAT_ALERTS.length) meta.push(["聊天提醒", `A ${CHAT_ALERTS.filter(x=>x.cls==="A").length} / B ${CHAT_ALERTS.filter(x=>x.cls==="B").length} / C ${CHAT_ALERTS.filter(x=>x.cls==="C").length}`]);
   const metaHtml = meta.map(([k,x])=>`<tr><td style="width:110px;background:#F7F9FC;font-weight:600">${k}</td><td>${x}</td></tr>`).join("");
 
   const attRows = ATTACH.length
@@ -1381,7 +1607,7 @@ function buildReport(){
 
   $("report").innerHTML = `
   <div class="rep-h">汽车出口业务风险查核报告</div>
-  <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.3</div>
+  <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.4</div>
   <table class="rep-table">${metaHtml}</table>
   <h4 style="margin:14px 0 6px;color:#1F3864">一、查核结论</h4>
   <p style="margin:0 0 8px">本次共触发 <b>${STATE.red}</b> 项红灯、<b>${STATE.amber}</b> 项黄灯，风险得分 <b>${STATE.score}</b>，
@@ -1391,6 +1617,10 @@ function buildReport(){
     <tr><th>#</th><th>环节</th><th>等级</th><th>问题</th><th>风险说明</th><th>处置建议</th><th>人工处置</th><th>备注</th></tr>
     ${rows || '<tr><td colspan="8">未触发红线</td></tr>'}
   </table>
+  ${CHAT_ALERTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">二·补、聊天风险提醒（${CHAT_ALERTS.length}）</h4>
+  <table class="rep-table"><tr><th>类别</th><th>命中词</th><th>环节</th><th>说明</th><th>建议</th><th>来源</th></tr>
+  ${CHAT_ALERTS.map(a=>`<tr><td>${a.cls}</td><td>${a.word}</td><td>${a.cat}</td><td>${a.d}</td><td>${a.fix}</td><td>${a.source}</td></tr>`).join("")}
+  </table>` : ""}
   <h4 style="margin:14px 0 6px;color:#1F3864">三、附件清单（${ATTACH.length}）</h4>
   ${attRows}
   <h4 style="margin:14px 0 6px;color:#1F3864">四、字段抽取来源（${EXTRACT.length}）</h4>
@@ -1466,7 +1696,7 @@ $("copyPrompt").addEventListener("click", async ()=>{
 $("signBtn").addEventListener("click", ()=>{
   if(!$("reviewer").value.trim()){ toast("请填写审核人"); return; }
   if(!$("finalDecision").value){ toast("请选择最终结论"); return; }
-  buildReport(); updateSteps(4);
+  buildReport(); updateSteps(5);
   toast("报告已生成，可打印或导出");
   $("report").scrollIntoView({behavior:"smooth"});
 });
@@ -1481,8 +1711,12 @@ $("jsonBtn").addEventListener("click", ()=>{
     tool:"汽车出口SOP风险控制工作台", version:"1.2",
     caseNo:STATE.caseNo, ts:STATE.ts, inputs:STATE.data,
     score:STATE.score, verdict:STATE.verdict, red:STATE.red, amber:STATE.amber,
+    contractType: CONTRACT_TYPE || "", 
+    contractConfidence: (()=>{ const r=classifyContract(CONTRACT_TEXT); return r.sure?"high":"low"; })(),
+    confirmedFields: EXTRACT.filter(e=>e.confirmed).map(e=>e.key),
     attachments: ATTACH.map(a => ({ name:a.name, type:a.type, size:a.size, status:a.status })),
-    extraction: EXTRACT.map(e => ({ field:e.key, label:e.label, value:e.value, confidence:e.conf, source:e.source, applied:e.applied })),
+    extraction: EXTRACT.map(e => ({ field:e.key, label:e.label, value:e.value, confidence:e.conf, source:e.source, applied:e.applied, confirmed:!!e.confirmed })),
+    chatAlerts: CHAT_ALERTS.map(a => ({ cls:a.cls, word:a.word, category:a.cat, level:a.lvl, source:a.source })),
     findings:STATE.findings.map(x=>({id:x.id,cat:x.cat,level:x.lvl,ref:x.ref,title:x.title,disp:x.disp,note:x.note})),
     aiReview:$("aiResult").value,
     review:{reviewer:$("reviewer").value,date:$("reviewDate").value,decision:$("finalDecision").value,note:$("reviewNote").value}
@@ -1588,6 +1822,74 @@ function scheduleCheck(){
   clearTimeout(checkTimer);
   checkTimer = setTimeout(() => { try{ runCheck(); }catch(e){} }, 450);
 }
+
+/* ---- Tab 切换 ---- */
+document.querySelectorAll(".tab").forEach(tb => {
+  tb.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
+    tb.classList.add("on");
+    const k = tb.dataset.tab;
+    $("tabContract").classList.toggle("hide", k !== "contract");
+    $("tabChat").classList.toggle("hide", k !== "chat");
+  });
+});
+
+/* ---- 合同类型手改 ---- */
+$("contractTypeSel").addEventListener("change", () => {
+  CONTRACT_TYPE = $("contractTypeSel").value;
+  const nm = (CONTRACT_TYPES.find(c => c.key === CONTRACT_TYPE) || { name: "其他/框架协议" }).name;
+  $("contractTypeName").textContent = nm;
+  $("contractTypeHint").textContent = "手动指定";
+  $("contractTypeConf").className = "conf mid";
+  $("contractTypeConf").textContent = "手改";
+  renderTypeFields();
+});
+
+/* ---- 聊天截图 ---- */
+async function addChat(files){
+  for(const f of files){
+    if(!/\.(png|jpe?g)$/i.test(f.name)){ toast("聊天截图只支持 PNG / JPG"); continue; }
+    CHAT.push({ id:"c"+Date.now()+Math.random().toString(36).slice(2,6), name:f.name, size:f.size,
+                blob:f, url:URL.createObjectURL(f), status:"待识别" });
+  }
+  renderChat();
+  $("chatHint").textContent = `已添加 ${CHAT.length} 张截图，点「识别并扫描关键词」`;
+}
+
+$("chatDrop").addEventListener("click", () => $("chatInput").click());
+$("chatInput").addEventListener("change", e => { addChat(e.target.files); e.target.value = ""; });
+["dragenter","dragover"].forEach(ev => $("chatDrop").addEventListener(ev, e => { e.preventDefault(); $("chatDrop").classList.add("over"); }));
+["dragleave","drop"].forEach(ev => $("chatDrop").addEventListener(ev, e => { e.preventDefault(); $("chatDrop").classList.remove("over"); }));
+$("chatDrop").addEventListener("drop", e => { if(e.dataTransfer.files.length) addChat(e.dataTransfer.files); });
+
+$("chatList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-cact]"); if(!b) return;
+  const rec = CHAT.find(x => x.id === b.dataset.id); if(!rec) return;
+  CHAT.splice(CHAT.indexOf(rec), 1);
+  for(let i = CHAT_ALERTS.length - 1; i >= 0; i--) if(CHAT_ALERTS[i].source === rec.name) CHAT_ALERTS.splice(i, 1);
+  renderChat(); renderChatAlerts();
+});
+
+$("chatScanBtn").addEventListener("click", async () => {
+  const todo = CHAT.filter(c => !c.text);
+  if(!todo.length){ toast("没有待识别的截图"); return; }
+  for(const c of todo){
+    c.status = "识别中…"; renderChat();
+    try{
+      const t = await ocrCanvas(c.blob, p => { c.status = "OCR " + Math.round(p*100) + "%"; renderChat(); });
+      if(!t || t.replace(/\s/g,"").length < 4){ c.status = "识别失败（图太糊）"; renderChat(); continue; }
+      c.text = t; c.status = "已识别"; renderChat();
+      scanChat(t, c.name).forEach(a => {
+        if(!CHAT_ALERTS.some(x => x.source === a.source && x.word === a.word && x.snip === a.snip)) CHAT_ALERTS.push(a);
+      });
+      renderChatAlerts();
+    }catch(err){
+      c.status = "OCR 失败"; renderChat();
+      toast("OCR 引擎需联网：" + err.message);
+    }
+  }
+  $("chatHint").textContent = `已扫到 ${CHAT_ALERTS.length} 条提醒（A 风险 ${CHAT_ALERTS.filter(x=>x.cls==="A").length} · B 要素 ${CHAT_ALERTS.filter(x=>x.cls==="B").length} · C 承诺 ${CHAT_ALERTS.filter(x=>x.cls==="C").length}）`;
+});
 
 /* init */
 storeAll().then(rows => {

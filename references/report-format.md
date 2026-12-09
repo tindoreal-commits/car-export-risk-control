@@ -111,6 +111,12 @@
     { "field": "contractNo", "label": "合同编号", "value": "HT-2026-0188", "confidence": "high", "source": "contract-HT2026-0188.pdf", "applied": true },
     { "field": "incoterm", "label": "贸易术语", "value": "DDP", "confidence": "high", "source": "contract-HT2026-0188.pdf", "applied": true }
   ],
+    "contractType": "export",
+  "contractConfidence": "high",
+  "confirmedFields": ["contractNo", "incoterm", "prepay"],
+  "chatAlerts": [
+    { "cls": "A", "word": "私户", "category": "资金", "level": "red", "source": "chat-01.png" }
+  ],
   "aiReview": "（大模型复核意见，可空）",
   "review": {
     "reviewer": "张三 / 风控中心", "date": "2026-12-08",
