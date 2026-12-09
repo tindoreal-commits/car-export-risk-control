@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>汽车出口 SOP 风险控制工作台 V1.4</title>
+<title>汽车出口 SOP 风险控制工作台 V1.5</title>
 <style>
 :root{
   --navy:#1F3864; --blue:#2E5C8A; --line:#DDE3EC; --bg:#F4F6F9;
@@ -173,7 +173,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
 <div class="topbar">
   <h1>汽车出口 SOP 风险控制工作台</h1>
-  <span class="ver">V1.4</span>
+  <span class="ver">V1.5</span>
   <span class="spacer"></span>
   <span class="tag">甄别录入 → 修正确认 → AI 查核 → 人工核验 → 存档</span>
 </div>
@@ -1320,7 +1320,7 @@ function runExtract(text, source){
     });
   }
   renderExtract();
-  showContractType(text, source);
+  addContract(text, source);
   $("extractHint").textContent = `已从「${source}」抽到 ${EXTRACT.length - before} 个候选字段，逐条确认后点「应用」。`;
 }
 
@@ -1445,8 +1445,69 @@ const TYPE_FIELDS = {
   other:   ["按合同实际填写"],
 };
 
-let CONTRACT_TEXT = "";
+/* ---- 合同档案：一个案子可挂多份合同（外贸 → 采购 → 货代，按阶段陆续上传） ---- */
+const CONTRACTS = [];   // {id,name,text,type,sure,fields:{},sign:"",confirmed:false}
 let CONTRACT_TYPE = "";
+
+const CORE_FIELDS = {
+  export: [
+    ["价格", [["amount","合同金额（万元）","amount"],["unitPrice","单价（元）","unitPrice"]]],
+    ["日期", [["signDate","签约日期","signDate"],["delivery","交货期 / 装运期","delivery"]]],
+    ["交付", [["incoterm","Incoterms","incoterm"],["loadPort","装运港","loadPort"],["destPort","目的港","destPort"]]],
+    ["支付", [["prepay","预付比例（%）","prepay"],["term","账期（天）","term"],["payMethod","付款方式","payMethod"]]],
+    ["签章", []],
+    ["违约", [["arbitration","仲裁 / 争议解决","arbitration"],["amountWords","金额大写","amountWords"]]]
+  ],
+  purchase: [
+    ["价格", [["unitPrice","单价（元）","unitPrice"],["amount","总价（万元）","amount"]]],
+    ["日期", [["signDate","签约日期","signDate"],["delivery","交车时间","delivery"]]],
+    ["交付", [["model","车源 / 车型","model"],["qty","数量（台）","qty"]]],
+    ["支付", [["prepay","定金比例（%）","prepay"],["payMethod","结算方式","payMethod"]]],
+    ["签章", []],
+    ["违约", [["arbitration","退车 / 违约金条款","arbitration"]]]
+  ],
+  freight: [
+    ["价格", [["unitPrice","运价（元/台）","unitPrice"],["amount","订舱费（元）","amount"]]],
+    ["日期", [["delivery","船期 / 时效承诺","delivery"]]],
+    ["交付", [["loadPort","起运港","loadPort"],["destPort","目的港","destPort"]]],
+    ["支付", [["payMethod","结算方式","payMethod"],["demurrage","滞箱费分担",""]]],
+    ["签章", []],
+    ["违约", [["arbitration","赔付上限 / 责任条款","arbitration"]]]
+  ],
+  lease: [
+    ["价格", [["amount","融资额（万元）","amount"],["unitPrice","月租金（元）","unitPrice"]]],
+    ["日期", [["signDate","起租日","signDate"],["delivery","租期（月）","delivery"]]],
+    ["交付", [["vinCode","租赁物 VIN","vinCode"]]],
+    ["支付", [["prepay","首付比例（%）","prepay"],["payMethod","利率 / IRR","payMethod"]]],
+    ["签章", []],
+    ["违约", [["arbitration","残值 / 回购价","arbitration"]]]
+  ],
+  used: [
+    ["价格", [["amount","收购价（万元）","amount"],["insp","检测评分","insp"]]],
+    ["日期", [["signDate","签约日期","signDate"],["delivery","过户时限","delivery"]]],
+    ["交付", [["vinCode","VIN","vinCode"],["model","车况等级","model"]]],
+    ["支付", [["payMethod","付款方式","payMethod"]]],
+    ["签章", []],
+    ["违约", [["arbitration","瑕疵担保 / 退车条件","arbitration"]]]
+  ],
+  other: [
+    ["价格", [["amount","合同金额（万元）","amount"]]],
+    ["日期", [["signDate","签约日期","signDate"]]],
+    ["交付", [["delivery","交付安排","delivery"]]],
+    ["支付", [["payMethod","支付条款","payMethod"]]],
+    ["签章", []],
+    ["违约", [["arbitration","违约条款","arbitration"]]]
+  ]
+};
+
+const SIGN_OPTS = [
+  ["both", "双方签字 + 盖章", 100],
+  ["seal", "仅盖章，无签字", 70],
+  ["sign", "仅签字，无盖章", 70],
+  ["none", "既无签字也无盖章", 40]
+];
+const signScore = c => { const s = SIGN_OPTS.find(o => o[0] === c.sign); return s ? s[2] : null; };
+const typeName = k => (CONTRACT_TYPES.find(c => c.key === k) || { name: "其他/框架协议" }).name;
 
 function classifyContract(text){
   const t = (text || "").toLowerCase();
@@ -1459,33 +1520,117 @@ function classifyContract(text){
   return { top, second, gap, sure: top.score > 0 && gap >= 2, scores: scored };
 }
 
-function showContractType(text, source){
-  CONTRACT_TEXT = text || CONTRACT_TEXT;
-  const r = classifyContract(CONTRACT_TEXT);
-  const bar = $("contractTypeBar");
-  bar.classList.remove("hide");
-  $("contractTypeName").textContent = r.top.score > 0 ? r.top.name : "未识别";
-  $("contractTypeConf").className = "conf " + (r.sure ? "high" : "mid");
-  $("contractTypeConf").textContent = r.sure ? "高" : "待确认";
-  $("contractTypeHint").textContent = r.sure
-    ? `关键词命中 ${r.top.score} 分，领先 ${r.gap} 分`
-    : `与第二名仅差 ${r.gap} 分，请人工确认类型`;
-  CONTRACT_TYPE = r.sure ? r.top.key : "";
-  $("contractTypeSel").value = CONTRACT_TYPE || "other";
-  renderTypeFields();
+function addContract(text, source){
+  let c = CONTRACTS.find(x => x.name === source);
+  const r = classifyContract(text);
+  if(!c){
+    c = { id:"k"+Date.now()+Math.random().toString(36).slice(2,5), name:source, text,
+          type: r.sure ? r.top.key : "other", sure: r.sure, score: r.top.score, gap: r.gap,
+          fields:{}, sign:"", confirmed:false };
+    CONTRACTS.push(c);
+  } else {
+    c.text = text; c.type = r.sure ? r.top.key : c.type; c.sure = r.sure; c.score = r.top.score; c.gap = r.gap;
+  }
+  // 用已抽字段回填
+  Object.values(CORE_FIELDS).flat().forEach(([dim, items]) => {
+    items.forEach(([k, label, src]) => {
+      const hit = EXTRACT.find(e => e.key === src && e.source === source);
+      if(hit && !c.fields[k]) c.fields[k] = hit.value;
+    });
+  });
+  renderContracts();
 }
 
-function renderTypeFields(){
-  const type = $("contractTypeSel").value;
-  const list = TYPE_FIELDS[type] || TYPE_FIELDS.other;
-  const findVal = (label) => {
-    const hit = EXTRACT.find(e => e.label === label || e.label.indexOf(label) >= 0 || label.indexOf(e.label) >= 0);
-    return hit ? `<b>${hit.value}</b>` : `<span class="muted">未识别</span>`;
-  };
-  const rows = list.map(f => `<tr><td style="width:120px;background:#F7F9FC">${f}</td><td>${findVal(f)}</td></tr>`).join("");
-  $("typeFields").innerHTML = `<div style="margin-top:8px">
-    <div class="muted" style="margin-bottom:4px">${(CONTRACT_TYPES.find(c=>c.key===type)||{name:"其他"}).name} · 核心要素核对（未识别项请手工补）</div>
-    <table class="ext-table">${rows}</table></div>`;
+function renderContracts(){
+  const box = $("typeFields");
+  if(!CONTRACTS.length){ box.innerHTML = ""; return; }
+  box.innerHTML = CONTRACTS.map((c, ci) => {
+    const dims = CORE_FIELDS[c.type] || CORE_FIELDS.other;
+    const rows = dims.map(([dim, items]) => {
+      if(dim === "签章"){
+        const sc = signScore(c);
+        return `<tr><td style="width:70px;background:#F7F9FC;color:#1F3864;font-weight:600">签章</td>
+          <td><select data-csign="${ci}" style="min-width:180px">
+            <option value="">请选择（必须人工判断）</option>
+            ${SIGN_OPTS.map(o=>`<option value="${o[0]}" ${c.sign===o[0]?"selected":""}>${o[1]}</option>`).join("")}
+          </select>
+          ${sc===null?"":sc>=100?`<span class="conf high" style="margin-left:8px">合同分 ${sc}</span>`
+            :`<span class="conf mid" style="margin-left:8px">⚠ 橙色预警 · 合同分 ${sc}</span>`}</td></tr>`;
+      }
+      const cells = items.map(([k, label]) => `
+        <div style="display:inline-block;margin:2px 10px 2px 0">
+          <span class="muted">${label}：</span>
+          <input data-cf="${ci}" data-ck="${k}" value="${(c.fields[k]||"").replace(/"/g,"&quot;")}"
+                 style="width:150px;padding:2px 6px;border:1px solid #CBD3DF;border-radius:4px">
+        </div>`).join("");
+      return `<tr><td style="background:#F7F9FC;color:#1F3864;font-weight:600">${dim}</td><td>${cells}</td></tr>`;
+    }).join("");
+
+    return `<div class="card" style="margin:10px 0 0;border-color:#D8E3F0">
+      <h3 style="background:#F3F7FC"><span class="dot"></span>
+        ${c.name}
+        <span class="conf ${c.sure?"high":"mid"}" style="margin-left:6px">${c.sure?"类型高":"待确认"}</span>
+        <select data-ctype="${ci}" style="margin-left:8px;max-width:150px">
+          ${CONTRACT_TYPES.map(t=>`<option value="${t.key}" ${c.type===t.key?"selected":""}>${t.name}</option>`).join("")}
+          <option value="other" ${c.type==="other"?"selected":""}>其他/框架协议</option>
+        </select>
+        <span class="muted" style="font-weight:400">命中 ${c.score} 分 · 领先 ${c.gap} 分</span>
+      </h3>
+      <div class="body" style="padding:8px 10px">
+        <table class="ext-table">${rows}</table>
+        <div class="bar" style="margin-top:8px">
+          <label class="muted"><input type="checkbox" data-ccf="${ci}" ${c.confirmed?"checked":""}> 本份已核对</label>
+          <button class="btn btn-sm" data-capply="${ci}">填入主表</button>
+          <button class="btn btn-sm" data-cdel="${ci}">移除</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+
+  box.querySelectorAll("[data-cf]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      CONTRACTS[+inp.dataset.cf].fields[inp.dataset.ck] = inp.value;
+    });
+  });
+  box.querySelectorAll("[data-csign]").forEach(sel => {
+    sel.addEventListener("change", () => { CONTRACTS[+sel.dataset.csign].sign = sel.value; renderContracts(); });
+  });
+  box.querySelectorAll("[data-ctype]").forEach(sel => {
+    sel.addEventListener("change", () => { CONTRACTS[+sel.dataset.ctype].type = sel.value; renderContracts(); });
+  });
+  box.querySelectorAll("[data-ccf]").forEach(cb => {
+    cb.addEventListener("change", () => { CONTRACTS[+cb.dataset.ccf].confirmed = cb.checked; });
+  });
+  box.querySelectorAll("[data-capply]").forEach(b => {
+    b.addEventListener("click", () => applyContract(+b.dataset.capply));
+  });
+  box.querySelectorAll("[data-cdel]").forEach(b => {
+    b.addEventListener("click", () => { CONTRACTS.splice(+b.dataset.cdel,1); renderContracts(); });
+  });
+}
+
+function applyContract(ci){
+  const c = CONTRACTS[ci]; if(!c) return;
+  const dims = CORE_FIELDS[c.type] || CORE_FIELDS.other;
+  let n = 0;
+  dims.forEach(([dim, items]) => items.forEach(([k, label, src]) => {
+    if(!src) return;
+    const val = c.fields[k]; if(!val) return;
+    const el = document.getElementById(src); if(!el) return;
+    if(el.tagName === "SELECT"){
+      const opt = [...el.options].find(o => o.text === val || o.value === val);
+      if(opt){ el.value = opt.value || opt.text; n++; }
+    } else { el.value = val; n++; }
+  }));
+  updateSteps(2);
+  toast(`已从《${c.name}》填入 ${n} 项主表字段`);
+}
+
+function contractSummary(){
+  const scored = CONTRACTS.filter(c => c.sign).map(c => signScore(c));
+  const avg = scored.length ? Math.round(scored.reduce((a,b)=>a+b,0)/scored.length) : null;
+  const missing = CONTRACTS.filter(c => !c.sign).length;
+  return { avg, missing, total: CONTRACTS.length };
 }
 
 /* ---- 聊天关键词库 ---- */
@@ -1552,23 +1697,11 @@ function renderChatAlerts(){
       <div class="d">${a.d}</div>
       <div class="fix">建议：${a.fix}</div>
       <div class="muted" style="margin-top:4px">原文：${a.snip}</div>
-      ${a.apply ? `<div style="margin-top:6px"><button class="btn btn-sm" data-chatapply="${i}">转为查核项</button></div>` : ""}
+
     </div>`).join("");
   box.innerHTML = `<div style="margin-top:10px"><b style="color:#1F3864">聊天提醒（${CHAT_ALERTS.length}）</b>
     <span class="muted">　A 风险 ${CHAT_ALERTS.filter(x=>x.cls==="A").length} · B 要素 ${CHAT_ALERTS.filter(x=>x.cls==="B").length} · C 承诺 ${CHAT_ALERTS.filter(x=>x.cls==="C").length}</span></div>${rows}`;
-  box.querySelectorAll("[data-chatapply]").forEach(b=>{
-    b.addEventListener("click", ()=>{
-      const a = [...CHAT_ALERTS].sort((x,y)=>order[x.cls]-order[y.cls])[+b.dataset.chatapply];
-      const el = document.getElementById(a.apply.id);
-      if(!el){ toast("主表没有对应字段"); return; }
-      if(el.tagName === "SELECT"){
-        const opt = [...el.options].find(o => o.text === a.apply.v || o.value === a.apply.v);
-        if(opt) el.value = opt.value || opt.text; else toast("下拉里没有该选项");
-      } else el.value = a.apply.v;
-      el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"), 2000);
-      toast("已写入：" + a.apply.id);
-    });
-  });
+
 }
 
 /* =========================================================
@@ -1589,7 +1722,7 @@ function buildReport(){
   if(d.contractNo) meta.push(["合同编号", d.contractNo]);
   if(d.vinCode) meta.push(["VIN", d.vinCode]);
   if(d.signDate) meta.push(["签约日期", d.signDate]);
-  if(CONTRACT_TYPE) meta.push(["合同类型", (CONTRACT_TYPES.find(c=>c.key===CONTRACT_TYPE)||{name:"其他"}).name]);
+  if(CONTRACTS.length){ const cs=contractSummary(); meta.push(["合同档案", `${cs.total} 份${cs.avg!==null?` / 签章均分 ${cs.avg}`:""}${cs.missing?` / ${cs.missing} 份未判签章`:""}` ]); }
   if(CHAT_ALERTS.length) meta.push(["聊天提醒", `A ${CHAT_ALERTS.filter(x=>x.cls==="A").length} / B ${CHAT_ALERTS.filter(x=>x.cls==="B").length} / C ${CHAT_ALERTS.filter(x=>x.cls==="C").length}`]);
   const metaHtml = meta.map(([k,x])=>`<tr><td style="width:110px;background:#F7F9FC;font-weight:600">${k}</td><td>${x}</td></tr>`).join("");
 
@@ -1607,7 +1740,7 @@ function buildReport(){
 
   $("report").innerHTML = `
   <div class="rep-h">汽车出口业务风险查核报告</div>
-  <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.4</div>
+  <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.5</div>
   <table class="rep-table">${metaHtml}</table>
   <h4 style="margin:14px 0 6px;color:#1F3864">一、查核结论</h4>
   <p style="margin:0 0 8px">本次共触发 <b>${STATE.red}</b> 项红灯、<b>${STATE.amber}</b> 项黄灯，风险得分 <b>${STATE.score}</b>，
@@ -1620,6 +1753,10 @@ function buildReport(){
   ${CHAT_ALERTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">二·补、聊天风险提醒（${CHAT_ALERTS.length}）</h4>
   <table class="rep-table"><tr><th>类别</th><th>命中词</th><th>环节</th><th>说明</th><th>建议</th><th>来源</th></tr>
   ${CHAT_ALERTS.map(a=>`<tr><td>${a.cls}</td><td>${a.word}</td><td>${a.cat}</td><td>${a.d}</td><td>${a.fix}</td><td>${a.source}</td></tr>`).join("")}
+  </table>` : ""}
+  ${CONTRACTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">二·补、合同核对（${CONTRACTS.length} 份）</h4>
+  <table class="rep-table"><tr><th>合同</th><th>类型</th><th>签章</th><th>合同分</th><th>已核对</th></tr>
+  ${CONTRACTS.map(c=>`<tr><td>${c.name}</td><td>${typeName(c.type)}</td><td>${(SIGN_OPTS.find(o=>o[0]===c.sign)||["","未判定"])[1]}</td><td>${signScore(c)===null?"-":signScore(c)}</td><td>${c.confirmed?"是":"否"}</td></tr>`).join("")}
   </table>` : ""}
   <h4 style="margin:14px 0 6px;color:#1F3864">三、附件清单（${ATTACH.length}）</h4>
   ${attRows}
@@ -1711,8 +1848,8 @@ $("jsonBtn").addEventListener("click", ()=>{
     tool:"汽车出口SOP风险控制工作台", version:"1.2",
     caseNo:STATE.caseNo, ts:STATE.ts, inputs:STATE.data,
     score:STATE.score, verdict:STATE.verdict, red:STATE.red, amber:STATE.amber,
-    contractType: CONTRACT_TYPE || "", 
-    contractConfidence: (()=>{ const r=classifyContract(CONTRACT_TEXT); return r.sure?"high":"low"; })(),
+    contracts: CONTRACTS.map(c=>({ name:c.name, type:c.type, typeName:typeName(c.type), sign:c.sign, signScore:signScore(c), confirmed:!!c.confirmed, fields:c.fields })),
+    contractSummary: contractSummary(),
     confirmedFields: EXTRACT.filter(e=>e.confirmed).map(e=>e.key),
     attachments: ATTACH.map(a => ({ name:a.name, type:a.type, size:a.size, status:a.status })),
     extraction: EXTRACT.map(e => ({ field:e.key, label:e.label, value:e.value, confidence:e.conf, source:e.source, applied:e.applied, confirmed:!!e.confirmed })),
@@ -1834,16 +1971,6 @@ document.querySelectorAll(".tab").forEach(tb => {
   });
 });
 
-/* ---- 合同类型手改 ---- */
-$("contractTypeSel").addEventListener("change", () => {
-  CONTRACT_TYPE = $("contractTypeSel").value;
-  const nm = (CONTRACT_TYPES.find(c => c.key === CONTRACT_TYPE) || { name: "其他/框架协议" }).name;
-  $("contractTypeName").textContent = nm;
-  $("contractTypeHint").textContent = "手动指定";
-  $("contractTypeConf").className = "conf mid";
-  $("contractTypeConf").textContent = "手改";
-  renderTypeFields();
-});
 
 /* ---- 聊天截图 ---- */
 async function addChat(files){

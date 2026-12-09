@@ -111,7 +111,9 @@
     { "field": "contractNo", "label": "合同编号", "value": "HT-2026-0188", "confidence": "high", "source": "contract-HT2026-0188.pdf", "applied": true },
     { "field": "incoterm", "label": "贸易术语", "value": "DDP", "confidence": "high", "source": "contract-HT2026-0188.pdf", "applied": true }
   ],
-    "contractType": "export",
+    "contracts": [
+    { "name": "外贸合同.pdf", "type": "export", "typeName": "外贸合同", "sign": "both", "signScore": 100, "confirmed": true }
+  ],
   "contractConfidence": "high",
   "confirmedFields": ["contractNo", "incoterm", "prepay"],
   "chatAlerts": [
