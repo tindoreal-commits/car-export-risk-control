@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>汽车出口 SOP 风险控制工作台 V1.0</title>
+<title>汽车出口 SOP 风险控制工作台 V1.2</title>
 <style>
 :root{
   --navy:#1F3864; --blue:#2E5C8A; --line:#DDE3EC; --bg:#F4F6F9;
@@ -106,6 +106,35 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
   padding:9px 18px;border-radius:20px;font-size:12.5px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
 .toast.show{opacity:.94}
 
+/* ---------- upload & extract ---------- */
+.dropzone{border:2px dashed #C6D2E3;border-radius:8px;padding:16px;text-align:center;color:var(--muted);
+  background:#FAFBFE;cursor:pointer;transition:.15s;font-size:12.5px}
+.dropzone:hover,.dropzone.over{border-color:var(--blue);background:#F2F7FD;color:var(--blue)}
+.dropzone b{color:var(--navy)}
+.filelist{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.filerow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;font-size:12px}
+.filerow img.thumb{width:34px;height:34px;object-fit:cover;border-radius:4px;border:1px solid var(--line);flex:none}
+.filerow .fico{width:34px;height:34px;border-radius:4px;background:#EEF2F7;display:grid;place-items:center;font-size:10px;color:#667;flex:none}
+.filerow .fname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filerow .ftag{font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:1px 4px;flex:none}
+.filerow .fstat{font-size:11px;padding:1px 6px;border-radius:10px;flex:none}
+.fstat.ok{background:var(--greenbg);color:var(--green)}
+.fstat.wait{background:#EEF2F7;color:#667}
+.fstat.bad{background:var(--redbg);color:var(--red)}
+.ext-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.ext-table th{background:#F0F4F9;color:var(--navy);text-align:left;padding:6px;font-weight:600;border-bottom:1px solid var(--line)}
+.ext-table td{padding:5px 6px;border-bottom:1px solid #EEF1F5;vertical-align:top}
+.ext-table tr.conflict td{background:var(--amberbg)}
+.conf{font-size:10.5px;padding:1px 5px;border-radius:3px;white-space:nowrap}
+.conf.high{background:var(--greenbg);color:var(--green)}
+.conf.mid{background:var(--amberbg);color:var(--amber)}
+.conf.low{background:#EEF2F7;color:#667}
+.snippet{color:#6B7280;font-size:10px;font-family:Consolas,monospace;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.flash{animation:flash 2s ease}
+@keyframes flash{0%,100%{box-shadow:none}15%,85%{box-shadow:0 0 0 3px rgba(46,92,138,.45)}}
+#pasteText{width:100%;min-height:62px;border:1px solid #CBD3DF;border-radius:6px;padding:6px 8px;font-size:12px;resize:vertical}
+.muted{color:var(--muted);font-size:11px}
+
 /* ---------- report ---------- */
 #report{display:none;background:#fff;padding:0}
 @media print{
@@ -129,9 +158,9 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
 <div class="topbar">
   <h1>汽车出口 SOP 风险控制工作台</h1>
-  <span class="ver">V1.0</span>
+  <span class="ver">V1.2</span>
   <span class="spacer"></span>
-  <span class="tag">第一步 AI 查核纠错 → 第二步 人工审核签字 → 归档</span>
+  <span class="tag">附件 → AI 查核纠错 → 人工审核签字 → 归档</span>
 </div>
 
 <div class="steps">
@@ -171,13 +200,47 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
         <div class="field"><label>合同金额（万元人民币）</label><input id="amount" type="number" min="0" step="1" placeholder="如 380"></div>
         <div class="field"><label>台数 / 件数</label><input id="qty" type="number" min="0" placeholder="如 24"></div>
         <div class="field"><label>业务编号</label><input id="caseNo" placeholder="自动生成，可改"></div>
+        <div class="field"><label>VIN 车架号</label><input id="vinCode" placeholder="17 位，可从附件抽取" maxlength="17"></div>
+        <div class="field"><label>合同编号</label><input id="contractNo" placeholder="可从附件抽取"></div>
+        <div class="field"><label>签约日期</label><input id="signDate" type="date"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- 附件 -->
+  <div class="card">
+    <h3><span class="dot"></span>二、附件与自动填表</h3>
+    <div class="body">
+      <div class="dropzone" id="dropzone">
+        <b>拖拽合同 / 车辆手续到这里</b>，或点击选择文件<br>
+        <span class="muted">支持 PDF、DOCX、TXT、PNG、JPG　·　文件只存在你本机浏览器，不上传任何服务器</span>
+      </div>
+      <input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg" style="display:none">
+      <div class="filelist" id="fileList"></div>
+
+      <div class="bar" style="margin-top:10px">
+        <button class="btn btn-sm" id="extractAllBtn">全部解析</button>
+        <button class="btn btn-sm" id="applyHighBtn">应用全部高置信</button>
+        <span class="muted" id="extractHint">尚未解析。合同 PDF / DOCX 可自动抽字段；图片需 OCR。</span>
+      </div>
+
+      <div id="extractPanel"></div>
+
+      <details style="margin-top:10px">
+        <summary class="muted" style="cursor:pointer">扫描件抽不出来？把合同关键段落粘进来（离线可用）</summary>
+        <div style="margin-top:8px">
+          <textarea id="pasteText" placeholder="粘贴合同或手续里的关键段落，例如：&#10;合同编号：HT-2026-0188　买方：Almaty Auto Group&#10;贸易术语 DDP，账期 60 天，预付 20%　合同金额 380 万元 24 台"></textarea>
+          <div class="bar" style="margin-top:6px">
+            <button class="btn btn-sm" id="pasteExtractBtn">解析这段文本</button>
+          </div>
+        </div>
+      </details>
     </div>
   </div>
 
   <!-- 车源 -->
   <div class="card" data-scope="A B AB D">
-    <h3><span class="dot"></span>二、车源（全链路第一道闸）</h3>
+    <h3><span class="dot"></span>三、车源（全链路第一道闸）</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>车源来源</label>
@@ -194,6 +257,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
         <div class="field"><label>定金比例（%）</label><input id="deposit" type="number" min="0" max="100" placeholder="如 30"></div>
         <div class="field"><label>供应商等级</label>
           <select id="supGrade"><option>A</option><option>B</option><option>C</option><option>未入白名单</option></select></div>
+        <div class="field"><label>登记证书编号</label><input id="regNo" placeholder="可留空，或从附件抽取"></div>
       </div>
       <div class="grid" style="margin-top:10px">
         <div class="field"><label>是否准新车（注册不满 180 天）</label>
@@ -206,7 +270,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
   <!-- 物流 -->
   <div class="card" data-scope="A B AB C D E">
-    <h3><span class="dot"></span>三、物流与运输（国内段 · 国际段 · 到港段）</h3>
+    <h3><span class="dot"></span>四、物流与运输（国内段 · 国际段 · 到港段）</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>运输方式</label>
@@ -249,7 +313,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
   <!-- 单证 -->
   <div class="card" data-scope="A B AB D E">
-    <h3><span class="dot"></span>四、单证与认证</h3>
+    <h3><span class="dot"></span>五、单证与认证</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>三单一致（报关/提单/CO/发票）</label>
@@ -262,13 +326,15 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
           <select id="network"><option>有</option><option>无</option><option>不适用</option></select></div>
         <div class="field"><label>交车单客户签收 + 质损照片</label>
           <select id="pod"><option>齐备</option><option>缺失</option></select></div>
+        <div class="field"><label>出口许可证号</label><input id="licenseNo" placeholder="可留空"></div>
+        <div class="field"><label>报关单号</label><input id="declarationNo" placeholder="可留空"></div>
       </div>
     </div>
   </div>
 
   <!-- 资金 -->
   <div class="card" data-scope="A B AB C D E">
-    <h3><span class="dot"></span>五、资金 · 账期 · 汇率</h3>
+    <h3><span class="dot"></span>六、资金 · 账期 · 汇率</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>账期（天，0 = 全额预付）</label><input id="term" type="number" min="0" placeholder="如 60"></div>
@@ -285,7 +351,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
   <!-- 清关 -->
   <div class="card" data-scope="A B AB D">
-    <h3><span class="dot"></span>六、清关与路径</h3>
+    <h3><span class="dot"></span>七、清关与路径</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>申报货值</label>
@@ -305,7 +371,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
   <!-- 平台 -->
   <div class="card hide" data-scope="D">
-    <h3><span class="dot"></span>七、二手车平台专项</h3>
+    <h3><span class="dot"></span>八、二手车平台专项</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>平台模式</label>
@@ -323,7 +389,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
   <!-- 配件 -->
   <div class="card hide" data-scope="E">
-    <h3><span class="dot"></span>八、零配件专项</h3>
+    <h3><span class="dot"></span>九、零配件专项</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>配件品类</label>
@@ -342,7 +408,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
   <!-- 渠道 -->
   <div class="card" data-scope="C A B AB">
-    <h3><span class="dot"></span>九、渠道与授权</h3>
+    <h3><span class="dot"></span>十、渠道与授权</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>是否独家代理</label>
@@ -884,6 +950,310 @@ ${F || "（无）"}
 }
 
 /* =========================================================
+   3.5 附件与自动抽取
+   ========================================================= */
+const ATTACH = [];   // {id,name,size,type,blob,text,status}
+const EXTRACT = [];  // {key,label,value,target,conf,snippet,source,conflict,applied}
+let _db = null;
+
+function idb(){
+  if(_db) return _db;
+  if(!("indexedDB" in window)) return Promise.resolve(null);
+  _db = new Promise(res=>{
+    try{
+      const r = indexedDB.open("rc_workbench", 1);
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        if(!db.objectStoreNames.contains("files")) db.createObjectStore("files", {keyPath:"id"});
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => res(null);
+    }catch(e){ res(null); }
+  });
+  return _db;
+}
+async function storePut(rec){ const db=await idb(); if(!db) return; return new Promise(res=>{ try{ const t=db.transaction("files","readwrite"); t.objectStore("files").put(rec); t.oncomplete=res; t.onerror=res; }catch(e){ res(); } }); }
+async function storeDel(id){ const db=await idb(); if(!db) return; return new Promise(res=>{ try{ const t=db.transaction("files","readwrite"); t.objectStore("files").delete(id); t.oncomplete=res; t.onerror=res; }catch(e){ res(); } }); }
+async function storeAll(){ const db=await idb(); if(!db) return []; return new Promise(res=>{ try{ const t=db.transaction("files","readonly"); const q=t.objectStore("files").getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>res([]); }catch(e){ res([]); } }); }
+
+const fmtSize = b => b < 1024 ? b + " B" : b < 1048576 ? (b/1024).toFixed(0) + " KB" : (b/1048576).toFixed(1) + " MB";
+const extOf = n => (n.match(/\.([a-z0-9]+)$/i) || [,""])[1].toLowerCase();
+
+function renderFiles(){
+  const box = $("fileList");
+  if(!ATTACH.length){ box.innerHTML = `<div class="muted" style="padding:4px 2px">还没有附件。合同、登记证、检测报告、报关单都可以放进来。</div>`; return; }
+  box.innerHTML = ATTACH.map(a=>{
+    const ext = extOf(a.name);
+    const thumb = ["png","jpg","jpeg"].includes(ext)
+      ? `<img class="thumb" src="${a.url || ""}" alt="">`
+      : `<div class="fico">${(ext||"file").toUpperCase()}</div>`;
+    const st = a.status || "待解析";
+    const cls = st === "已抽取" ? "ok" : (st.indexOf("失败")===0 || st.indexOf("无文本")===0) ? "bad" : "wait";
+    const ocrBtn = ["png","jpg","jpeg"].includes(ext) && !a.text
+      ? `<button class="btn btn-sm" data-act="ocr" data-id="${a.id}" title="需联网加载 OCR 引擎">OCR</button>` : "";
+    return `<div class="filerow">
+      ${thumb}
+      <span class="fname" title="${a.name}">${a.name}</span>
+      <span class="ftag">${fmtSize(a.size)}</span>
+      <span class="fstat ${cls}">${st}</span>
+      <button class="btn btn-sm" data-act="parse" data-id="${a.id}">解析</button>
+      ${ocrBtn}
+      <button class="btn btn-sm" data-act="del" data-id="${a.id}">删除</button>
+    </div>`;
+  }).join("");
+}
+
+async function addFiles(list){
+  const ok = [".pdf",".docx",".txt",".md",".png",".jpg",".jpeg"];
+  for(const f of list){
+    const ext = "." + extOf(f.name);
+    if(!ok.includes(ext)){ toast(`跳过不支持的文件：${f.name}`); continue; }
+    const rec = { id: "f" + Date.now() + Math.random().toString(36).slice(2,7), name: f.name, size: f.size, type: f.type, blob: f, status: "待解析" };
+    if(["png","jpg","jpeg"].includes(ext.slice(1))) rec.url = URL.createObjectURL(f);
+    ATTACH.push(rec);
+    await storePut({ id: rec.id, name: rec.name, size: rec.size, type: rec.type, blob: f });
+  }
+  renderFiles();
+  $("extractHint").textContent = `已添加 ${ATTACH.length} 个附件，点「全部解析」开始抽取字段。`;
+}
+
+/* ---------- 解压 docx（零依赖） ---------- */
+async function unzipEntry(buf, want){
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder("utf-8");
+  let eocd = -1;
+  for(let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--){
+    if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if(eocd < 0) throw new Error("不是有效的 docx/zip");
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  for(let i = 0; i < count; i++){
+    if(dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const csize  = dv.getUint32(off + 20, true);
+    const nlen   = dv.getUint16(off + 28, true);
+    const elen   = dv.getUint16(off + 30, true);
+    const clen   = dv.getUint16(off + 32, true);
+    const lho    = dv.getUint32(off + 42, true);
+    const name   = dec.decode(u8.subarray(off + 46, off + 46 + nlen));
+    if(name === want){
+      const lnlen = dv.getUint16(lho + 26, true), lelen = dv.getUint16(lho + 28, true);
+      const start = lho + 30 + lnlen + lelen;
+      const data = u8.subarray(start, start + csize);
+      if(method === 0) return dec.decode(data);
+      if(method === 8){
+        const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        return await new Response(stream).text();
+      }
+      throw new Error("不支持的压缩方式 " + method);
+    }
+    off += 46 + nlen + elen + clen;
+  }
+  throw new Error("docx 内未找到 " + want);
+}
+function decodeEntities(s){
+  return s.replace(/&#x([0-9a-f]+);/gi, (_,h)=>String.fromCodePoint(parseInt(h,16)))
+          .replace(/&#(\d+);/g, (_,d)=>String.fromCodePoint(+d))
+          .replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,"&");
+}
+async function docxText(blob){
+  const xml = await unzipEntry(await blob.arrayBuffer(), "word/document.xml");
+  return decodeEntities(
+    xml.replace(/<w:tab[^>]*\/>/g, "\t")
+       .replace(/<\/w:p>/g, "\n")
+       .replace(/<w:br[^>]*\/>/g, "\n")
+       .replace(/<[^>]+>/g, "")
+  );
+}
+
+/* ---------- PDF（懒加载 pdf.js） ---------- */
+async function loadScript(src){
+  return new Promise((res, rej)=>{
+    const s = document.createElement("script");
+    s.src = src; s.onload = res; s.onerror = () => rej(new Error("脚本加载失败（可能离线）"));
+    document.head.appendChild(s);
+  });
+}
+async function pdfText(blob){
+  if(!window.pdfjsLib){
+    await loadScript("https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js");
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  }
+  const data = new Uint8Array(await blob.arrayBuffer());
+  const doc = await window.pdfjsLib.getDocument({data}).promise;
+  const pages = Math.min(doc.numPages, 30);
+  const out = [];
+  for(let p = 1; p <= pages; p++){
+    const page = await doc.getPage(p);
+    const tc = await page.getTextContent();
+    out.push(tc.items.map(i => i.str).join(" "));
+  }
+  return out.join("\n");
+}
+
+/* ---------- 图片 OCR（需联网，按需加载） ---------- */
+async function ocrImage(rec){
+  if(!window.Tesseract) await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js");
+  rec.status = "OCR 中…"; renderFiles();
+  const { data } = await window.Tesseract.recognize(rec.blob, "chi_sim+eng", {
+    logger: m => { if(m.status === "recognizing text"){ rec.status = "OCR " + Math.round((m.progress||0)*100) + "%"; renderFiles(); } }
+  });
+  return data.text || "";
+}
+
+/* ---------- 字段抽取 ---------- */
+const MARKETS = [
+  ["俄罗斯 / 中亚（EAEU）", /俄罗斯|俄语|中亚|哈萨克|EAEU|吉尔吉斯|乌兹别克/i],
+  ["中东（海湾 GCC）", /中东|海湾|GCC|沙特|迪拜|阿联酋|SASO|SABER/i],
+  ["非洲", /非洲|尼日利亚|肯尼亚|坦桑|埃塞|加纳/i],
+  ["拉美", /拉美|巴西|墨西哥|智利|秘鲁|哥伦比亚/i],
+  ["东南亚", /东南亚|越南|泰国|马来|印尼|菲律宾/i],
+  ["欧洲（EU/UK）", /欧洲|欧盟|EU\b|英国|德国|法国|意大利|CoC|WVTA/i],
+  ["澳洲", /澳洲|澳大利亚|RAV|ADR/i],
+];
+const FIELD_DEFS = [
+  { key:"vinCode", label:"VIN 车架号", target:"vinCode", conf:"high",
+    find: t => { const m = t.match(/\b([A-HJ-NPR-Z0-9]{17})\b/g) || [];
+      return m.filter(x => /\d/.test(x) && /[A-HJ-NPR-Z]/.test(x)).slice(0,3); } },
+  { key:"contractNo", label:"合同编号", target:"contractNo", conf:"high",
+    re: /(?:合同(?:编)?号|Contract\s*(?:No|Number)\.?)[：:\s]*([A-Za-z0-9][A-Za-z0-9\-\/_]{3,30})/gi },
+  { key:"amount", label:"合同金额（万元）", target:"amount", conf:"mid",
+    re: /(?:合同(?:总)?金额|总价|合同价|Amount|Total)[^0-9]{0,12}([0-9][0-9,，]*(?:\.[0-9]+)?)\s*(万元|万|元|USD|美元)?/gi,
+    norm: (v, unit) => { let n = parseFloat(v.replace(/[,，]/g,"")); if(!isFinite(n)) return ""; if(unit === "元") n = n/10000; return Math.round(n*100)/100 + ""; } },
+  { key:"qty", label:"台数 / 件数", target:"qty", conf:"mid",
+    re: /([0-9]{1,4})\s*(?:台|辆|units?|pcs)/gi },
+  { key:"signDate", label:"签约日期", target:"signDate", conf:"mid",
+    re: /(20\d{2})\s*[-年./]\s*(\d{1,2})\s*[-月./]\s*(\d{1,2})/g,
+    norm: (y,m,d) => `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}` },
+  { key:"incoterm", label:"贸易术语", target:"incoterm", conf:"high",
+    find: t => { const m = t.match(/(?<![A-Z])(FOB|CIF|CFR|DAP|DDP)(?![A-Z])/g) || []; return [...new Set(m)]; } },
+  { key:"term", label:"账期（天）", target:"term", conf:"high",
+    re: /(?:账期|付款期限|信用期|credit\s*term)[^0-9]{0,6}(\d{1,3})\s*(?:天|days?)/gi },
+  { key:"prepay", label:"预付比例（%）", target:"prepay", conf:"high",
+    re: /(?:预付(?:款)?(?:比例)?|首付|定金)[^0-9]{0,6}(\d{1,3})\s*[%％]/gi },
+  { key:"market", label:"目的国 / 市场", target:"market", conf:"mid",
+    find: t => { const hit = MARKETS.filter(([,re]) => re.test(t)).map(([name]) => name); return [...new Set(hit)]; } },
+  { key:"customer", label:"客户 / 经销商", target:"customer", conf:"mid",
+    re: /(?:买方|客户|Buyer|甲方|需方)[：:\s]*([^\n，,。;；]{2,30})/gi },
+  { key:"licenseNo", label:"出口许可证号", target:"licenseNo", conf:"mid",
+    re: /(?:出口许可证(?:号|编号)?|许可证号)[：:\s]*([0-9A-Z\-]{6,25})/gi },
+  { key:"declarationNo", label:"报关单号", target:"declarationNo", conf:"mid",
+    re: /(?:报关单号|报关单编号|Declaration\s*No\.?)[：:\s]*([0-9A-Z]{8,25})/gi },
+  { key:"regNo", label:"登记证书编号", target:"regNo", conf:"mid",
+    re: /(?:登记证书(?:编号|号)?|登记证号)[：:\s]*([0-9A-Z]{6,20})/gi },
+  { key:"soh", label:"电池 SOH（%）", target:"soh", conf:"high",
+    re: /SOH[^0-9]{0,8}(\d{1,3})\s*[%％]/gi },
+  { key:"insp", label:"检测评分", target:"insp", conf:"mid",
+    re: /(?:检测(?:评分|得分|分数)|评分)[^0-9]{0,8}(\d{1,3})/gi }
+];
+
+function snippetAt(text, idx, len){
+  const s = Math.max(0, idx - 18);
+  return text.slice(s, Math.min(text.length, idx + len + 18)).replace(/\s+/g," ").trim();
+}
+
+function runExtract(text, source){
+  if(!text || text.trim().length < 6){ toast("没有可抽取的文本"); return; }
+  const before = EXTRACT.length;
+  const found = [];
+  for(const def of FIELD_DEFS){
+    const vals = [];
+    if(def.find){
+      def.find(text).forEach(v => vals.push({ v, snip: snippetAt(text, text.indexOf(v), v.length) }));
+    } else if(def.re){
+      def.re.lastIndex = 0;
+      let m;
+      while((m = def.re.exec(text)) !== null){
+        let v = m[1] || "";
+        if(def.norm) v = def.norm(...m.slice(1));
+        if(!v) continue;
+        vals.push({ v, snip: snippetAt(text, m.index, m[0].length) });
+        if(m.index === def.re.lastIndex) def.re.lastIndex++;
+      }
+    }
+    const uniq = [];
+    vals.forEach(x => { if(!uniq.some(y => y.v === x.v)) uniq.push(x); });
+    if(!uniq.length) continue;
+    EXTRACT.push({
+      key: def.key, label: def.label, target: def.target, conf: def.conf,
+      value: uniq.map(x => x.v).join(" / "), raw: uniq.map(x => x.v),
+      snippet: uniq[0].snip, source, conflict: uniq.length > 1, applied: false
+    });
+  }
+  renderExtract();
+  $("extractHint").textContent = `已从「${source}」抽到 ${EXTRACT.length - before} 个候选字段，逐条确认后点「应用」。`;
+}
+
+function renderExtract(){
+  const box = $("extractPanel");
+  if(!EXTRACT.length){ box.innerHTML = ""; return; }
+  const rows = EXTRACT.map((e, i) => `
+    <tr class="${e.conflict ? "conflict" : ""}">
+      <td>${e.label}${e.conflict ? ' <span class="conf mid">冲突</span>' : ""}</td>
+      <td><b>${e.value}</b></td>
+      <td><span class="conf ${e.conf === "high" ? "high" : e.conf === "mid" ? "mid" : "low"}">${e.conf === "high" ? "高" : e.conf === "mid" ? "中" : "低"}</span></td>
+      <td><span class="snippet" title="${e.snippet}">${e.snippet}</span><span class="muted">${e.source}</span></td>
+      <td><button class="btn btn-sm" data-ex="${i}" ${e.applied ? "disabled" : ""}>${e.applied ? "已应用" : "应用"}</button></td>
+    </tr>`).join("");
+  box.innerHTML = `<table class="ext-table">
+      <tr><th>字段</th><th>抽取值</th><th>置信</th><th>来源片段</th><th></th></tr>${rows}</table>`;
+  box.querySelectorAll("[data-ex]").forEach(b => {
+    b.addEventListener("click", () => { applyExtract(+b.dataset.ex); });
+  });
+}
+
+function applyExtract(i){
+  const e = EXTRACT[i];
+  if(!e) return;
+  const el = document.getElementById(e.target);
+  if(!el){ toast("表单里没有对应字段：" + e.label); return; }
+  if(e.conflict){ toast("这条有多个候选值，请手工确认后直接填"); return; }
+  if(el.tagName === "SELECT"){
+    const opt = [...el.options].find(o => o.text === e.value || o.value === e.value);
+    if(!opt){ toast(`「${e.value}」不在下拉选项里，请手工选`); return; }
+    el.value = opt.value || opt.text;
+  } else {
+    el.value = e.value;
+  }
+  e.applied = true;
+  el.classList.add("flash");
+  setTimeout(() => el.classList.remove("flash"), 2000);
+  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  renderExtract();
+  toast("已填入：" + e.label);
+}
+
+async function extractOne(rec){
+  rec.status = "解析中…"; renderFiles();
+  try{
+    const ext = extOf(rec.name);
+    let text = "";
+    if(ext === "txt" || ext === "md") text = await rec.blob.text();
+    else if(ext === "docx") text = await docxText(rec.blob);
+    else if(ext === "pdf"){
+      text = await pdfText(rec.blob);
+      if(!text || text.replace(/\s/g,"").length < 20){
+        rec.status = "无文本层（扫描件）"; renderFiles();
+        toast("这份 PDF 是扫描件，抽不出文字——用 OCR 或把关键段落粘进来");
+        return;
+      }
+    } else {
+      rec.status = "待 OCR"; renderFiles();
+      toast("图片需要 OCR：点这一行的「OCR」按钮（需联网）");
+      return;
+    }
+    rec.text = text;
+    rec.status = "已抽取";
+    renderFiles();
+    runExtract(text, rec.name);
+  }catch(err){
+    rec.status = "失败：" + err.message;
+    renderFiles();
+    toast("解析失败：" + err.message);
+  }
+}
+
+/* =========================================================
    4. 报告
    ========================================================= */
 function buildReport(){
@@ -897,12 +1267,28 @@ function buildReport(){
     ["客户/经销商",d.customer||"-"],["合同金额",(d.amount||"-")+" 万元"],
     ["业务编号",STATE.caseNo],["查核时间",STATE.ts],
     ["风险得分",STATE.score],["机器结论",STATE.verdict]
-  ].map(([k,x])=>`<tr><td style="width:110px;background:#F7F9FC;font-weight:600">${k}</td><td>${x}</td></tr>`).join("");
+  ];
+  if(d.contractNo) meta.push(["合同编号", d.contractNo]);
+  if(d.vinCode) meta.push(["VIN", d.vinCode]);
+  if(d.signDate) meta.push(["签约日期", d.signDate]);
+  const metaHtml = meta.map(([k,x])=>`<tr><td style="width:110px;background:#F7F9FC;font-weight:600">${k}</td><td>${x}</td></tr>`).join("");
+
+  const attRows = ATTACH.length
+    ? `<table class="rep-table"><tr><th>#</th><th>文件名</th><th>大小</th><th>解析状态</th></tr>${
+        ATTACH.map((a,i)=>`<tr><td>${i+1}</td><td>${a.name}</td><td>${fmtSize(a.size)}</td><td>${a.status||"待解析"}</td></tr>`).join("")
+      }</table>`
+    : `<p class="muted">本单未上传附件。</p>`;
+
+  const extRows = EXTRACT.length
+    ? `<table class="rep-table"><tr><th>字段</th><th>抽取值</th><th>置信</th><th>来源</th><th>是否应用</th></tr>${
+        EXTRACT.map(e=>`<tr><td>${e.label}</td><td>${e.value}</td><td>${e.conf==="high"?"高":e.conf==="mid"?"中":"低"}</td><td>${e.source}</td><td>${e.applied?"已应用":"未应用"}</td></tr>`).join("")
+      }</table>`
+    : `<p class="muted">未做字段抽取。</p>`;
 
   $("report").innerHTML = `
   <div class="rep-h">汽车出口业务风险查核报告</div>
-  <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.0</div>
-  <table class="rep-table">${meta}</table>
+  <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.2</div>
+  <table class="rep-table">${metaHtml}</table>
   <h4 style="margin:14px 0 6px;color:#1F3864">一、查核结论</h4>
   <p style="margin:0 0 8px">本次共触发 <b>${STATE.red}</b> 项红灯、<b>${STATE.amber}</b> 项黄灯，风险得分 <b>${STATE.score}</b>，
   机器判定为 <b>${STATE.verdict}</b>。</p>
@@ -911,9 +1297,13 @@ function buildReport(){
     <tr><th>#</th><th>环节</th><th>等级</th><th>问题</th><th>风险说明</th><th>处置建议</th><th>人工处置</th><th>备注</th></tr>
     ${rows || '<tr><td colspan="8">未触发红线</td></tr>'}
   </table>
-  <h4 style="margin:14px 0 6px;color:#1F3864">三、AI 复核意见</h4>
+  <h4 style="margin:14px 0 6px;color:#1F3864">三、附件清单（${ATTACH.length}）</h4>
+  ${attRows}
+  <h4 style="margin:14px 0 6px;color:#1F3864">四、字段抽取来源（${EXTRACT.length}）</h4>
+  ${extRows}
+  <h4 style="margin:14px 0 6px;color:#1F3864">五、AI 复核意见</h4>
   <p style="white-space:pre-wrap;font-size:12px">${($("aiResult").value||"（未填写）").replace(/</g,"&lt;")}</p>
-  <h4 style="margin:14px 0 6px;color:#1F3864">四、人工审核</h4>
+  <h4 style="margin:14px 0 6px;color:#1F3864">六、人工审核</h4>
   <table class="rep-table">
     <tr><td style="width:110px;background:#F7F9FC;font-weight:600">审核人</td><td>${$("reviewer").value||"-"}</td>
         <td style="width:110px;background:#F7F9FC;font-weight:600">日期</td><td>${$("reviewDate").value||"-"}</td></tr>
@@ -994,9 +1384,11 @@ $("printBtn").addEventListener("click", ()=>{
 $("jsonBtn").addEventListener("click", ()=>{
   if(!STATE.ts){ toast("先运行查核"); return; }
   const out = {
-    tool:"汽车出口SOP风险控制工作台", version:"1.0",
+    tool:"汽车出口SOP风险控制工作台", version:"1.2",
     caseNo:STATE.caseNo, ts:STATE.ts, inputs:STATE.data,
     score:STATE.score, verdict:STATE.verdict, red:STATE.red, amber:STATE.amber,
+    attachments: ATTACH.map(a => ({ name:a.name, type:a.type, size:a.size, status:a.status })),
+    extraction: EXTRACT.map(e => ({ field:e.key, label:e.label, value:e.value, confidence:e.conf, source:e.source, applied:e.applied })),
     findings:STATE.findings.map(x=>({id:x.id,cat:x.cat,level:x.lvl,ref:x.ref,title:x.title,disp:x.disp,note:x.note})),
     aiReview:$("aiResult").value,
     review:{reviewer:$("reviewer").value,date:$("reviewDate").value,decision:$("finalDecision").value,note:$("reviewNote").value}
@@ -1033,7 +1425,73 @@ $("histBtn").addEventListener("click", ()=>{
   visibleScope(v("bizType")); toast("已载入 " + all[idx].caseNo);
 });
 
+/* ---- 附件 ---- */
+$("dropzone").addEventListener("click", () => $("fileInput").click());
+$("fileInput").addEventListener("change", e => { addFiles(e.target.files); e.target.value = ""; });
+["dragenter","dragover"].forEach(ev => $("dropzone").addEventListener(ev, e => { e.preventDefault(); $("dropzone").classList.add("over"); }));
+["dragleave","drop"].forEach(ev => $("dropzone").addEventListener(ev, e => { e.preventDefault(); $("dropzone").classList.remove("over"); }));
+$("dropzone").addEventListener("drop", e => { if(e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+
+$("fileList").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-act]"); if(!b) return;
+  const rec = ATTACH.find(x => x.id === b.dataset.id); if(!rec) return;
+  if(b.dataset.act === "del"){
+    await storeDel(rec.id);
+    const i = ATTACH.indexOf(rec); if(i >= 0) ATTACH.splice(i, 1);
+    renderFiles();
+  } else if(b.dataset.act === "parse"){
+    await extractOne(rec);
+    scheduleCheck();
+  } else if(b.dataset.act === "ocr"){
+    try{
+      const t = await ocrImage(rec);
+      if(t && t.trim().length > 10){ rec.text = t; rec.status = "已抽取(OCR)"; renderFiles(); runExtract(t, rec.name); scheduleCheck(); }
+      else { rec.status = "OCR 无结果"; renderFiles(); toast("OCR 没识别出文字，换张清晰的图或直接粘贴文本"); }
+    }catch(err){
+      rec.status = "OCR 失败"; renderFiles();
+      toast("OCR 引擎加载失败（需联网）：" + err.message);
+    }
+  }
+});
+
+$("extractAllBtn").addEventListener("click", async () => {
+  const todo = ATTACH.filter(a => !a.text && !["png","jpg","jpeg"].includes(extOf(a.name)));
+  if(!todo.length){ toast("没有可自动解析的文件（图片请单独点 OCR）"); return; }
+  for(const a of todo) await extractOne(a);
+  scheduleCheck();
+});
+
+$("applyHighBtn").addEventListener("click", () => {
+  const idx = EXTRACT.map((e,i) => ({e,i})).filter(x => x.e.conf === "high" && !x.e.conflict && !x.e.applied);
+  if(!idx.length){ toast("没有可一键应用的高置信项"); return; }
+  idx.forEach(x => applyExtract(x.i));
+  toast(`已应用 ${idx.length} 项高置信字段`);
+  scheduleCheck();
+});
+
+$("pasteExtractBtn").addEventListener("click", () => {
+  const t = $("pasteText").value;
+  if(!t.trim()){ toast("先粘贴一段文本"); return; }
+  runExtract(t, "粘贴文本");
+});
+
+let checkTimer = null;
+function scheduleCheck(){
+  if(!EXTRACT.length && !ATTACH.length) return;
+  clearTimeout(checkTimer);
+  checkTimer = setTimeout(() => { try{ runCheck(); }catch(e){} }, 450);
+}
+
 /* init */
+storeAll().then(rows => {
+  rows.sort((a,b) => a.id > b.id ? 1 : -1).forEach(r => {
+    const rec = { id:r.id, name:r.name, size:r.size, type:r.type, blob:r.blob, status:"待解析" };
+    if(/\.(png|jpe?g)$/i.test(r.name || "")) rec.url = URL.createObjectURL(r.blob);
+    ATTACH.push(rec);
+  });
+  if(rows.length) renderFiles();
+});
+renderFiles();
 visibleScope("A");
 $("reviewDate").value = today();
 </script>

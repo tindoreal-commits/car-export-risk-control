@@ -2,6 +2,23 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
+## [1.2.0] - 2026-12-09
+
+### Added
+- **附件上传**：拖拽或点选合同 / 车辆手续，支持 PDF、DOCX、TXT、PNG、JPG；文件存本机 IndexedDB，可预览、可删除、刷新不丢
+- **自动抽取填表**：15 类字段（VIN、合同号、金额、台数、签约日、Incoterms、账期、预付比例、目的国、客户名、许可证号、报关单号、登记证号、SOH、检测评分），带来源片段与置信度
+- **零依赖 DOCX 解析**：手工解析 ZIP 中央目录 + `DecompressionStream('deflate-raw')`，不引任何第三方库
+- **PDF 文本层抽取**：懒加载 pdf.js，扫描件自动识别并提示
+- **图片 OCR（可选）**：按需加载 Tesseract.js（chi_sim+eng），加载失败明确报错，不假装成功
+- **粘贴文本抽取**：扫描件/断网时的兜底入口
+- 新增表单字段：VIN、合同编号、签约日期、登记证书编号、出口许可证号、报关单号
+- 报告新增「附件清单」「字段抽取来源」两节；JSON 新增 `attachments[]`、`extraction[]`
+
+### Changed
+- 卡片重排：附件卡插在基础信息之后，原二~九顺延为三~十
+- 应用抽取结果后自动触发一次规则查核
+- 版本号 1.1 → 1.2
+
 ## [1.1.0] - 2026-12-08
 
 ### Added
