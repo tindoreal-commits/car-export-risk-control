@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>汽车出口 SOP 风险控制工作台 V1.2</title>
+<title>汽车出口 SOP 风险控制工作台 V1.3</title>
 <style>
 :root{
   --navy:#1F3864; --blue:#2E5C8A; --line:#DDE3EC; --bg:#F4F6F9;
@@ -135,6 +135,13 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 #pasteText{width:100%;min-height:62px;border:1px solid #CBD3DF;border-radius:6px;padding:6px 8px;font-size:12px;resize:vertical}
 .muted{color:var(--muted);font-size:11px}
 
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:24px}
+.modal-box{background:#fff;border-radius:10px;width:min(900px,100%);max-height:82vh;display:flex;flex-direction:column;padding:14px}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--navy)}
+.modal-box pre{flex:1;overflow:auto;background:#F8FAFD;border:1px solid var(--line);border-radius:6px;padding:10px;
+  font-family:Consolas,monospace;font-size:11.5px;white-space:pre-wrap;word-break:break-all;margin:0;color:#25324A}
+
 /* ---------- report ---------- */
 #report{display:none;background:#fff;padding:0}
 @media print{
@@ -158,7 +165,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
 <div class="topbar">
   <h1>汽车出口 SOP 风险控制工作台</h1>
-  <span class="ver">V1.2</span>
+  <span class="ver">V1.3</span>
   <span class="spacer"></span>
   <span class="tag">附件 → AI 查核纠错 → 人工审核签字 → 归档</span>
 </div>
@@ -225,6 +232,14 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
       </div>
 
       <div id="extractPanel"></div>
+
+      <div id="textModal" class="modal hide">
+        <div class="modal-box">
+          <div class="modal-head"><b id="modalTitle">全文</b><button class="btn btn-sm" id="modalClose">关闭</button></div>
+          <pre id="modalBody"></pre>
+          <div class="bar" style="margin-top:8px"><button class="btn btn-sm" id="modalCopy">复制全文</button><span class="muted">抽出来的字段不对？把全文丢给任意大模型，让它按字段输出，比正则准。</span></div>
+        </div>
+      </div>
 
       <details style="margin-top:10px">
         <summary class="muted" style="cursor:pointer">扫描件抽不出来？把合同关键段落粘进来（离线可用）</summary>
@@ -989,8 +1004,11 @@ function renderFiles(){
       : `<div class="fico">${(ext||"file").toUpperCase()}</div>`;
     const st = a.status || "待解析";
     const cls = st === "已抽取" ? "ok" : (st.indexOf("失败")===0 || st.indexOf("无文本")===0) ? "bad" : "wait";
-    const ocrBtn = ["png","jpg","jpeg"].includes(ext) && !a.text
-      ? `<button class="btn btn-sm" data-act="ocr" data-id="${a.id}" title="需联网加载 OCR 引擎">OCR</button>` : "";
+    const canOcr = !a.text && (["png","jpg","jpeg"].includes(ext) || ext === "pdf");
+    const ocrBtn = canOcr
+      ? `<button class="btn btn-sm" data-act="ocr" data-id="${a.id}" title="需联网；PDF 扫描件会逐页识别（最多 3 页）">OCR</button>` : "";
+    const viewBtn = a.text
+      ? `<button class="btn btn-sm" data-act="view" data-id="${a.id}">看全文</button>` : "";
     return `<div class="filerow">
       ${thumb}
       <span class="fname" title="${a.name}">${a.name}</span>
@@ -998,6 +1016,7 @@ function renderFiles(){
       <span class="fstat ${cls}">${st}</span>
       <button class="btn btn-sm" data-act="parse" data-id="${a.id}">解析</button>
       ${ocrBtn}
+      ${viewBtn}
       <button class="btn btn-sm" data-act="del" data-id="${a.id}">删除</button>
     </div>`;
   }).join("");
@@ -1074,11 +1093,15 @@ async function loadScript(src){
     document.head.appendChild(s);
   });
 }
+const PDF_VER = "3.11.174";
+async function ensurePdf(){
+  if(window.pdfjsLib) return window.pdfjsLib;
+  await loadScript(`https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDF_VER}/build/pdf.min.js`);
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDF_VER}/build/pdf.worker.min.js`;
+  return window.pdfjsLib;
+}
 async function pdfText(blob){
-  if(!window.pdfjsLib){
-    await loadScript("https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js");
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
-  }
+  await ensurePdf();
   const data = new Uint8Array(await blob.arrayBuffer());
   const doc = await window.pdfjsLib.getDocument({data}).promise;
   const pages = Math.min(doc.numPages, 30);
@@ -1090,15 +1113,46 @@ async function pdfText(blob){
   }
   return out.join("\n");
 }
+/* 扫描件：把 PDF 页渲染成画布，交给 OCR */
+async function pdfPagesToCanvas(blob, maxPages){
+  await ensurePdf();
+  const data = new Uint8Array(await blob.arrayBuffer());
+  const doc = await window.pdfjsLib.getDocument({data}).promise;
+  const n = Math.min(doc.numPages, maxPages || 3);
+  const out = [];
+  for(let p = 1; p <= n; p++){
+    const page = await doc.getPage(p);
+    const vp = page.getViewport({ scale: 2 });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.floor(vp.width);
+    canvas.height = Math.floor(vp.height);
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+    out.push(canvas);
+  }
+  return out;
+}
 
-/* ---------- 图片 OCR（需联网，按需加载） ---------- */
-async function ocrImage(rec){
+/* ---------- OCR（需联网，按需加载） ---------- */
+async function ocrCanvas(src, onProgress){
   if(!window.Tesseract) await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js");
-  rec.status = "OCR 中…"; renderFiles();
-  const { data } = await window.Tesseract.recognize(rec.blob, "chi_sim+eng", {
-    logger: m => { if(m.status === "recognizing text"){ rec.status = "OCR " + Math.round((m.progress||0)*100) + "%"; renderFiles(); } }
+  const { data } = await window.Tesseract.recognize(src, "chi_sim+eng", {
+    logger: m => { if(m.status === "recognizing text" && onProgress) onProgress(m.progress || 0); }
   });
   return data.text || "";
+}
+async function ocrFile(rec){
+  const ext = extOf(rec.name);
+  if(ext === "pdf"){
+    const pages = await pdfPagesToCanvas(rec.blob, 3);
+    let all = "";
+    for(let i = 0; i < pages.length; i++){
+      rec.status = `OCR 第 ${i+1}/${pages.length} 页…`;
+      renderFiles();
+      all += "\n" + await ocrCanvas(pages[i], p => { rec.status = `OCR ${i+1}/${pages.length} · ${Math.round(p*100)}%`; renderFiles(); });
+    }
+    return all;
+  }
+  return await ocrCanvas(rec.blob, p => { rec.status = "OCR " + Math.round(p*100) + "%"; renderFiles(); });
 }
 
 /* ---------- 字段抽取 ---------- */
@@ -1123,18 +1177,24 @@ const FIELD_DEFS = [
   { key:"qty", label:"台数 / 件数", target:"qty", conf:"mid",
     re: /([0-9]{1,4})\s*(?:台|辆|units?|pcs)/gi },
   { key:"signDate", label:"签约日期", target:"signDate", conf:"mid",
-    re: /(20\d{2})\s*[-年./]\s*(\d{1,2})\s*[-月./]\s*(\d{1,2})/g,
-    norm: (y,m,d) => `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}` },
+    find: t => {
+      const mk = a => `${a[1]}-${String(a[2]).padStart(2,"0")}-${String(a[3]).padStart(2,"0")}`;
+      const near = t.match(/(?:签订|签署|签约)(?:日期|时间)?[：:\s]*(20\d{2})\s*[-年./]\s*(\d{1,2})\s*[-月./]\s*(\d{1,2})/);
+      if(near) return [mk(near)];
+      const any = t.match(/(20\d{2})\s*[-年./]\s*(\d{1,2})\s*[-月./]\s*(\d{1,2})/);
+      return any ? [mk(any)] : [];
+    } },
   { key:"incoterm", label:"贸易术语", target:"incoterm", conf:"high",
     find: t => { const m = t.match(/(?<![A-Z])(FOB|CIF|CFR|DAP|DDP)(?![A-Z])/g) || []; return [...new Set(m)]; } },
   { key:"term", label:"账期（天）", target:"term", conf:"high",
     re: /(?:账期|付款期限|信用期|credit\s*term)[^0-9]{0,6}(\d{1,3})\s*(?:天|days?)/gi },
   { key:"prepay", label:"预付比例（%）", target:"prepay", conf:"high",
-    re: /(?:预付(?:款)?(?:比例)?|首付|定金)[^0-9]{0,6}(\d{1,3})\s*[%％]/gi },
+    re: /(?:预付(?:款)?(?:比例)?|首付|定金)[^0-9]{0,6}(\d{1,3})\s*[%％]|(\d{1,3})\s*[%％]\s*(?:预付|首付|定金)/gi,
+    pick: m => m[1] || m[2] || "" },
   { key:"market", label:"目的国 / 市场", target:"market", conf:"mid",
     find: t => { const hit = MARKETS.filter(([,re]) => re.test(t)).map(([name]) => name); return [...new Set(hit)]; } },
   { key:"customer", label:"客户 / 经销商", target:"customer", conf:"mid",
-    re: /(?:买方|客户|Buyer|甲方|需方)[：:\s]*([^\n，,。;；]{2,30})/gi },
+    re: /(?:买方|客户|Buyer|需方|乙方|进口方)(?:（[^）]*）)?[：:\s]*([^\n，,。;；]{2,30})/gi },
   { key:"licenseNo", label:"出口许可证号", target:"licenseNo", conf:"mid",
     re: /(?:出口许可证(?:号|编号)?|许可证号)[：:\s]*([0-9A-Z\-]{6,25})/gi },
   { key:"declarationNo", label:"报关单号", target:"declarationNo", conf:"mid",
@@ -1144,10 +1204,32 @@ const FIELD_DEFS = [
   { key:"soh", label:"电池 SOH（%）", target:"soh", conf:"high",
     re: /SOH[^0-9]{0,8}(\d{1,3})\s*[%％]/gi },
   { key:"insp", label:"检测评分", target:"insp", conf:"mid",
-    re: /(?:检测(?:评分|得分|分数)|评分)[^0-9]{0,8}(\d{1,3})/gi }
+    re: /(?:检测(?:评分|得分|分数)|评分)[^0-9]{0,8}(\d{1,3})/gi },
+  /* ---- 以下为“仅参考”字段：进报告与 JSON，不直接填表 ---- */
+  { key:"seller", label:"甲方 / 卖方", target:null, conf:"mid",
+    re: /(?:甲方|卖方|供方|出口方)(?:（[^）]*）)?[：:\s]*([^\n，,。;；]{2,30})/gi },
+  { key:"unitPrice", label:"单价", target:null, conf:"mid",
+    re: /(?:单价|每台(?:价格|单价)?)[^0-9]{0,8}([0-9][0-9,，.]*)/gi },
+  { key:"amountWords", label:"金额大写", target:null, conf:"mid",
+    re: /(?:大写|人民币大写)[：:\s]*([^\n]{2,40})/g },
+  { key:"payMethod", label:"付款方式", target:null, conf:"mid",
+    re: /(?:付款方式|支付方式|结算方式)[：:\s]*([^\n，,。;；]{2,30})/gi },
+  { key:"delivery", label:"交货期 / 装运期", target:null, conf:"mid",
+    re: /(?:交货期|交期|装运期|发货期)[：:\s]*([^\n，,。;；]{2,30})/gi },
+  { key:"loadPort", label:"装运港", target:null, conf:"mid",
+    re: /(?:装运港|起运港|发运港)[：:\s]*([^\n，,。;；]{2,20})/gi },
+  { key:"destPort", label:"目的港", target:null, conf:"mid",
+    re: /(?:目的港|到达港|卸货港)[：:\s]*([^\n，,。;；]{2,20})/gi },
+  { key:"hsCode", label:"HS 编码", target:null, conf:"mid",
+    re: /(?:HS|海关编码|商品编码)[^0-9]{0,6}(\d{8,10})/gi },
+  { key:"model", label:"车型 / 品牌型号", target:null, conf:"mid",
+    re: /(?:车型|品牌型号|车辆型号)[：:\s]*([^\n，,。;；]{2,30})/gi },
+  { key:"arbitration", label:"仲裁 / 争议解决", target:null, conf:"low",
+    re: /(?:仲裁地|管辖地|争议解决方式)[：:\s]*([^\n。]{2,40})/g }
 ];
 
 function snippetAt(text, idx, len){
+  if(idx < 0) return "";
   const s = Math.max(0, idx - 18);
   return text.slice(s, Math.min(text.length, idx + len + 18)).replace(/\s+/g," ").trim();
 }
@@ -1164,7 +1246,7 @@ function runExtract(text, source){
       def.re.lastIndex = 0;
       let m;
       while((m = def.re.exec(text)) !== null){
-        let v = m[1] || "";
+        let v = def.pick ? def.pick(m) : (m[1] || "");
         if(def.norm) v = def.norm(...m.slice(1));
         if(!v) continue;
         vals.push({ v, snip: snippetAt(text, m.index, m[0].length) });
@@ -1174,9 +1256,15 @@ function runExtract(text, source){
     const uniq = [];
     vals.forEach(x => { if(!uniq.some(y => y.v === x.v)) uniq.push(x); });
     if(!uniq.length) continue;
+    const valStr = uniq.map(x => x.v).join(" / ");
+    const exist = EXTRACT.find(e => e.key === def.key && e.value === valStr);
+    if(exist){
+      if(exist.source !== source && !exist.source.includes(source)) exist.source += "、" + source;
+      continue;
+    }
     EXTRACT.push({
       key: def.key, label: def.label, target: def.target, conf: def.conf,
-      value: uniq.map(x => x.v).join(" / "), raw: uniq.map(x => x.v),
+      value: valStr, raw: uniq.map(x => x.v),
       snippet: uniq[0].snip, source, conflict: uniq.length > 1, applied: false
     });
   }
@@ -1187,14 +1275,19 @@ function runExtract(text, source){
 function renderExtract(){
   const box = $("extractPanel");
   if(!EXTRACT.length){ box.innerHTML = ""; return; }
-  const rows = EXTRACT.map((e, i) => `
+  const rows = EXTRACT.map((e, i) => {
+    const last = e.target
+      ? `<button class="btn btn-sm" data-ex="${i}" ${e.applied ? "disabled" : ""}>${e.applied ? "已应用" : "应用"}</button>`
+      : `<span class="conf low" title="只进报告与 JSON，不直接填表">参考</span>`;
+    return `
     <tr class="${e.conflict ? "conflict" : ""}">
       <td>${e.label}${e.conflict ? ' <span class="conf mid">冲突</span>' : ""}</td>
       <td><b>${e.value}</b></td>
       <td><span class="conf ${e.conf === "high" ? "high" : e.conf === "mid" ? "mid" : "low"}">${e.conf === "high" ? "高" : e.conf === "mid" ? "中" : "低"}</span></td>
       <td><span class="snippet" title="${e.snippet}">${e.snippet}</span><span class="muted">${e.source}</span></td>
-      <td><button class="btn btn-sm" data-ex="${i}" ${e.applied ? "disabled" : ""}>${e.applied ? "已应用" : "应用"}</button></td>
-    </tr>`).join("");
+      <td>${last}</td>
+    </tr>`;
+  }).join("");
   box.innerHTML = `<table class="ext-table">
       <tr><th>字段</th><th>抽取值</th><th>置信</th><th>来源片段</th><th></th></tr>${rows}</table>`;
   box.querySelectorAll("[data-ex]").forEach(b => {
@@ -1205,6 +1298,7 @@ function renderExtract(){
 function applyExtract(i){
   const e = EXTRACT[i];
   if(!e) return;
+  if(!e.target){ toast("这条只做参考，需要时手工填"); return; }
   const el = document.getElementById(e.target);
   if(!el){ toast("表单里没有对应字段：" + e.label); return; }
   if(e.conflict){ toast("这条有多个候选值，请手工确认后直接填"); return; }
@@ -1287,7 +1381,7 @@ function buildReport(){
 
   $("report").innerHTML = `
   <div class="rep-h">汽车出口业务风险查核报告</div>
-  <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.2</div>
+  <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.3</div>
   <table class="rep-table">${metaHtml}</table>
   <h4 style="margin:14px 0 6px;color:#1F3864">一、查核结论</h4>
   <p style="margin:0 0 8px">本次共触发 <b>${STATE.red}</b> 项红灯、<b>${STATE.amber}</b> 项黄灯，风险得分 <b>${STATE.score}</b>，
@@ -1438,20 +1532,33 @@ $("fileList").addEventListener("click", async e => {
   if(b.dataset.act === "del"){
     await storeDel(rec.id);
     const i = ATTACH.indexOf(rec); if(i >= 0) ATTACH.splice(i, 1);
-    renderFiles();
+    for(let k = EXTRACT.length - 1; k >= 0; k--) if(EXTRACT[k].source === rec.name) EXTRACT.splice(k, 1);
+    renderFiles(); renderExtract();
   } else if(b.dataset.act === "parse"){
     await extractOne(rec);
     scheduleCheck();
+  } else if(b.dataset.act === "view"){
+    $("modalTitle").textContent = rec.name;
+    $("modalBody").textContent = (rec.text || "").slice(0, 20000) || "（没有文本）";
+    $("textModal").classList.remove("hide");
   } else if(b.dataset.act === "ocr"){
     try{
-      const t = await ocrImage(rec);
-      if(t && t.trim().length > 10){ rec.text = t; rec.status = "已抽取(OCR)"; renderFiles(); runExtract(t, rec.name); scheduleCheck(); }
-      else { rec.status = "OCR 无结果"; renderFiles(); toast("OCR 没识别出文字，换张清晰的图或直接粘贴文本"); }
+      const t = await ocrFile(rec);
+      if(t && t.replace(/\s/g,"").length > 10){
+        rec.text = t; rec.status = "已抽取(OCR)"; renderFiles(); runExtract(t, rec.name); scheduleCheck();
+      } else { rec.status = "OCR 无结果"; renderFiles(); toast("OCR 没识别出文字，换张更清晰的图，或直接粘贴文本"); }
     }catch(err){
       rec.status = "OCR 失败"; renderFiles();
       toast("OCR 引擎加载失败（需联网）：" + err.message);
     }
   }
+});
+
+$("modalClose").addEventListener("click", () => $("textModal").classList.add("hide"));
+$("textModal").addEventListener("click", e => { if(e.target.id === "textModal") $("textModal").classList.add("hide"); });
+$("modalCopy").addEventListener("click", async () => {
+  try{ await navigator.clipboard.writeText($("modalBody").textContent); toast("已复制全文"); }
+  catch(e){ toast("复制失败，请手动选择"); }
 });
 
 $("extractAllBtn").addEventListener("click", async () => {
@@ -1462,7 +1569,7 @@ $("extractAllBtn").addEventListener("click", async () => {
 });
 
 $("applyHighBtn").addEventListener("click", () => {
-  const idx = EXTRACT.map((e,i) => ({e,i})).filter(x => x.e.conf === "high" && !x.e.conflict && !x.e.applied);
+  const idx = EXTRACT.map((e,i) => ({e,i})).filter(x => x.e.target && x.e.conf === "high" && !x.e.conflict && !x.e.applied);
   if(!idx.length){ toast("没有可一键应用的高置信项"); return; }
   idx.forEach(x => applyExtract(x.i));
   toast(`已应用 ${idx.length} 项高置信字段`);
