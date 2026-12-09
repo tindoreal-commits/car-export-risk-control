@@ -339,7 +339,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
         <div class="field"><label>运输方式</label>
           <select id="mode"><option>滚装船</option><option>集装箱</option><option>中欧班列</option><option>公路口岸</option></select></div>
         <div class="field"><label>贸易术语 Incoterms</label>
-          <select id="incoterm"><option>FOB</option><option>CIF</option><option>CFR</option><option>DAP</option><option>DDP</option></select></div>
+          <select id="incoterm"><option>FOB</option><option>CIF</option><option>CFR</option><option>CPT</option><option>CIP</option><option>DAP</option><option>DDP</option><option>EXW</option><option>FCA</option></select></div>
         <div class="field"><label>船司 / 承运人</label>
           <select id="carrier"><option>白名单船司</option><option>临时承运人</option><option>未知</option></select></div>
         <div class="field"><label>航线</label>
@@ -1236,7 +1236,7 @@ const FIELD_DEFS = [
       return any ? [mk(any)] : [];
     } },
   { key:"incoterm", label:"贸易术语", target:"incoterm", conf:"high",
-    find: t => { const m = t.match(/(?<![A-Z])(FOB|CIF|CFR|DAP|DDP)(?![A-Z])/g) || []; return [...new Set(m)]; } },
+    find: t => { const m = t.match(/(?<![A-Z])(FOB|CIF|CFR|CPT|CIP|DAP|DDP|EXW|FCA)(?![A-Z])/g) || []; return [...new Set(m)]; } },
   { key:"term", label:"账期（天）", target:"term", conf:"high",
     re: /(?:账期|付款期限|信用期|credit\s*term)[^0-9]{0,6}(\d{1,3})\s*(?:天|days?)/gi },
   { key:"prepay", label:"预付比例（%）", target:"prepay", conf:"high",
