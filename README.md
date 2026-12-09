@@ -14,6 +14,20 @@
 
 ---
 
+## 界面
+
+![工作台总览](assets/preview-overview.png)
+
+*左边录入业务要素，右边实时出红黄清单。这笔示例单子踩了 41 条线，得分 0，直接判定「禁行 / 立即整改」。*
+
+![人工审核](assets/preview-review.png)
+
+*红灯没处置完，「完成审核并生成报告」按钮是灰的。**这是硬卡点，不是提醒**——机器负责拦住，人负责签字。*
+
+<sub>[查看完整界面（长图）](assets/preview-full.webp)</sub>
+
+---
+
 ## 这是什么
 
 一个**单文件网页工具**（`assets/workbench.html`），给做汽车出口的人用：
@@ -111,7 +125,10 @@ car-export-risk-control/
 ├── CHANGELOG.md
 ├── PUBLISH.md                   # 发布到 GitHub 的步骤
 ├── assets/
-│   └── workbench.html           # 主工具，单文件 62 条规则
+│   ├── workbench.html           # 主工具，单文件 62 条规则
+│   ├── preview-overview.png     # 截图：总览
+│   ├── preview-review.png       # 截图：人工审核闸门
+│   └── preview-full.webp        # 截图：完整界面（长图）
 ├── references/
 │   ├── thresholds.md            # 阈值基线（唯一事实源）
 │   ├── rules.md                 # 62 条规则总表
