@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汽车出口 SOP 风险控制工作台 V1.0</title>
+<style>
+:root{
+  --navy:#1F3864; --blue:#2E5C8A; --line:#DDE3EC; --bg:#F4F6F9;
+  --red:#C00000; --redbg:#FDECEC; --amber:#9C6500; --amberbg:#FFF6E5;
+  --green:#1E7B45; --greenbg:#EAF6EF; --ink:#1F2329; --muted:#6B7280;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+  font-size:13px;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{margin:0}
+button,input,select,textarea{font-family:inherit;font-size:13px}
+
+/* ---------- top ---------- */
+.topbar{background:var(--navy);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.topbar h1{font-size:17px;font-weight:700;letter-spacing:.5px}
+.topbar .ver{font-size:11px;opacity:.7;border:1px solid rgba(255,255,255,.35);padding:2px 7px;border-radius:10px}
+.topbar .spacer{flex:1}
+.topbar .tag{font-size:11px;opacity:.85}
+
+.steps{display:flex;gap:0;background:#fff;border-bottom:1px solid var(--line);padding:0 22px;overflow-x:auto}
+.step{display:flex;align-items:center;gap:8px;padding:11px 18px 11px 0;color:var(--muted);white-space:nowrap}
+.step .num{width:20px;height:20px;border-radius:50%;background:#E5E9F0;color:#7A8699;
+  display:grid;place-items:center;font-size:11px;font-weight:700}
+.step.on{color:var(--navy);font-weight:700}
+.step.on .num{background:var(--navy);color:#fff}
+.step.done .num{background:var(--green);color:#fff}
+.step .arrow{color:#C9D1DD;margin-left:6px}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:1fr 400px;gap:16px;padding:16px 22px 60px;align-items:start;max-width:1680px;margin:0 auto}
+@media(max-width:1180px){.layout{grid-template-columns:1fr}}
+
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden}
+.card>h3{font-size:13px;padding:10px 14px;background:#F8FAFD;border-bottom:1px solid var(--line);
+  color:var(--navy);display:flex;align-items:center;gap:8px}
+.card>h3 .dot{width:6px;height:6px;border-radius:50%;background:var(--blue)}
+.card .body{padding:12px 14px}
+
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:720px){.grid,.grid.three{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:3px}
+.field label{font-size:11.5px;color:var(--muted)}
+.field label b{color:var(--red);font-weight:400;margin-left:2px}
+.field input,.field select,.field textarea{
+  border:1px solid #CBD3DF;border-radius:5px;padding:6px 8px;background:#fff;color:var(--ink);width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{
+  outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(46,92,138,.12)}
+.field .hint{font-size:10.5px;color:#98A2B3}
+.hide{display:none!important}
+
+/* ---------- buttons ---------- */
+.btn{border:1px solid #CBD3DF;background:#fff;color:var(--ink);border-radius:6px;padding:7px 14px;cursor:pointer}
+.btn:hover{background:#F3F6FA}
+.btn-primary{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+.btn-primary:hover{background:#16294a}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--blue)}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+
+/* ---------- result ---------- */
+.pane.right{position:sticky;top:12px}
+.score{display:flex;align-items:center;gap:14px;padding:14px}
+.score .big{font-size:34px;font-weight:800;line-height:1;color:var(--navy)}
+.score .lbl{font-size:11px;color:var(--muted)}
+.verdict{padding:6px 12px;border-radius:6px;font-weight:700;font-size:13px}
+.v-red{background:var(--redbg);color:var(--red)}
+.v-amber{background:var(--amberbg);color:var(--amber)}
+.v-green{background:var(--greenbg);color:var(--green)}
+.meta{font-size:11px;color:var(--muted);padding:0 14px 12px}
+
+.finding{border-left:3px solid var(--line);background:#FBFCFE;padding:9px 11px;margin-bottom:8px;border-radius:0 6px 6px 0}
+.finding.red{border-left-color:var(--red);background:var(--redbg)}
+.finding.amber{border-left-color:#E0A106;background:var(--amberbg)}
+.finding.info{border-left-color:#7AA1C9;background:#F2F7FC}
+.finding .t{font-weight:700;font-size:12.5px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.finding .ref{font-size:10.5px;color:var(--muted);font-weight:400}
+.finding .d{font-size:12px;margin-top:3px}
+.finding .fix{font-size:12px;color:#334155;margin-top:4px}
+.finding .rv{margin-top:7px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.finding select,.finding input{border:1px solid #CBD3DF;border-radius:4px;padding:3px 6px;font-size:11.5px;background:#fff}
+.finding input{flex:1;min-width:90px}
+
+.empty{padding:26px 14px;text-align:center;color:var(--muted);font-size:12px}
+.empty .icon{font-size:26px;opacity:.35;display:block;margin-bottom:6px}
+
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12px}
+.kv div:nth-child(odd){color:var(--muted)}
+
+textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid #CBD3DF;border-radius:6px;padding:8px;font-size:11.5px;
+  font-family:"Consolas",monospace;resize:vertical;background:#FAFBFD}
+
+.gate{font-size:11.5px;padding:8px 11px;border-radius:6px;margin-top:8px}
+.gate.ok{background:var(--greenbg);color:var(--green)}
+.gate.no{background:var(--redbg);color:var(--red)}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1F2329;color:#fff;
+  padding:9px 18px;border-radius:20px;font-size:12.5px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+.toast.show{opacity:.94}
+
+/* ---------- report ---------- */
+#report{display:none;background:#fff;padding:0}
+@media print{
+  body{background:#fff}
+  .topbar,.steps,.pane.left,.noprint{display:none!important}
+  .layout{display:block;padding:0;max-width:none}
+  .pane.right{position:static}
+  #report{display:block;page-break-before:always}
+  .card{border:none;margin:0}
+  @page{size:A4;margin:16mm}
+}
+.rep-h{font-size:20px;font-weight:800;color:var(--navy);margin-bottom:2px}
+.rep-sub{font-size:11px;color:var(--muted);margin-bottom:14px}
+.rep-table{width:100%;border-collapse:collapse;font-size:11.5px;margin:8px 0 14px}
+.rep-table th{background:var(--navy);color:#fff;text-align:left;padding:6px 8px;font-weight:600}
+.rep-table td{border:1px solid var(--line);padding:5px 8px;vertical-align:top}
+.rep-table tr:nth-child(even) td{background:#FAFBFD}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>汽车出口 SOP 风险控制工作台</h1>
+  <span class="ver">V1.0</span>
+  <span class="spacer"></span>
+  <span class="tag">第一步 AI 查核纠错 → 第二步 人工审核签字 → 归档</span>
+</div>
+
+<div class="steps">
+  <div class="step on" id="s1"><span class="num">1</span>录入业务要素</div>
+  <div class="step" id="s2"><span class="num">2</span>AI 规则查核</div>
+  <div class="step" id="s3"><span class="num">3</span>人工复核签字</div>
+  <div class="step" id="s4"><span class="num">4</span>归档导出</div>
+</div>
+
+<div class="layout">
+<!-- ================= LEFT : FORM ================= -->
+<section class="pane left">
+
+  <div class="card">
+    <h3><span class="dot"></span>一、基础信息</h3>
+    <div class="body">
+      <div class="grid three">
+        <div class="field">
+          <label>业务类型 <b>*</b></label>
+          <select id="bizType">
+            <option value="A">A 整车出口 · 自有车源</option>
+            <option value="B">B 整车出口 · 外采车源</option>
+            <option value="AB">A+B 整车出口 · 自有+外采</option>
+            <option value="D">D 二手车出口平台</option>
+            <option value="E">E 汽车零配件贸易</option>
+            <option value="C">C 海外渠道 / 经销商授信</option>
+          </select>
+        </div>
+        <div class="field"><label>目的国 / 市场</label>
+          <select id="market">
+            <option>俄罗斯 / 中亚（EAEU）</option><option>中东（海湾 GCC）</option>
+            <option>非洲</option><option>拉美</option><option>东南亚</option>
+            <option>欧洲（EU/UK）</option><option>澳洲</option><option>其他新兴市场</option>
+          </select>
+        </div>
+        <div class="field"><label>客户 / 经销商名称</label><input id="customer" placeholder="可留空"></div>
+        <div class="field"><label>合同金额（万元人民币）</label><input id="amount" type="number" min="0" step="1" placeholder="如 380"></div>
+        <div class="field"><label>台数 / 件数</label><input id="qty" type="number" min="0" placeholder="如 24"></div>
+        <div class="field"><label>业务编号</label><input id="caseNo" placeholder="自动生成，可改"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 车源 -->
+  <div class="card" data-scope="A B AB D">
+    <h3><span class="dot"></span>二、车源（全链路第一道闸）</h3>
+    <div class="body">
+      <div class="grid three">
+        <div class="field"><label>车源来源</label>
+          <select id="srcType"><option>自有</option><option>外采</option><option>寄售</option><option>代采</option></select></div>
+        <div class="field"><label>权属状态 <b>*</b></label>
+          <select id="owner"><option>清晰</option><option>抵押未解</option><option>查封</option><option>待核实</option></select></div>
+        <div class="field"><label>票证状态 <b>*</b></label>
+          <select id="invoice"><option>发票齐全</option><option>仅有大绿本</option><option>无票</option><option>待补</option></select></div>
+        <div class="field"><label>VIN 五处一致</label>
+          <select id="vin"><option>是</option><option>否</option></select></div>
+        <div class="field"><label>检测评分（0-100）</label><input id="insp" type="number" min="0" max="100" placeholder="如 78"></div>
+        <div class="field"><label>电池 SOH（%，燃油车留空）</label><input id="soh" type="number" min="0" max="100" placeholder="如 88"></div>
+        <div class="field"><label>库龄（天）</label><input id="aging" type="number" min="0" placeholder="如 45"></div>
+        <div class="field"><label>定金比例（%）</label><input id="deposit" type="number" min="0" max="100" placeholder="如 30"></div>
+        <div class="field"><label>供应商等级</label>
+          <select id="supGrade"><option>A</option><option>B</option><option>C</option><option>未入白名单</option></select></div>
+      </div>
+      <div class="grid" style="margin-top:10px">
+        <div class="field"><label>是否准新车（注册不满 180 天）</label>
+          <select id="newish"><option>否</option><option>是</option></select></div>
+        <div class="field"><label>是否已附主机厂《售后维修服务确认书》</label>
+          <select id="aftersaleDoc"><option>不适用</option><option>已附</option><option>未附</option></select></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 物流 -->
+  <div class="card" data-scope="A B AB C D E">
+    <h3><span class="dot"></span>三、物流与运输（国内段 · 国际段 · 到港段）</h3>
+    <div class="body">
+      <div class="grid three">
+        <div class="field"><label>运输方式</label>
+          <select id="mode"><option>滚装船</option><option>集装箱</option><option>中欧班列</option><option>公路口岸</option></select></div>
+        <div class="field"><label>贸易术语 Incoterms</label>
+          <select id="incoterm"><option>FOB</option><option>CIF</option><option>CFR</option><option>DAP</option><option>DDP</option></select></div>
+        <div class="field"><label>船司 / 承运人</label>
+          <select id="carrier"><option>白名单船司</option><option>临时承运人</option><option>未知</option></select></div>
+        <div class="field"><label>航线</label>
+          <select id="seaRoute"><option>直航目的港</option><option>红海航线</option><option>黑海航线</option><option>绕行好望角</option></select></div>
+        <div class="field"><label>提单类型</label>
+          <select id="blType"><option>正本提单</option><option>电放</option><option>海运单</option></select></div>
+        <div class="field"><label>目的港代理</label>
+          <select id="destAgent"><option>有</option><option>无</option></select></div>
+        <div class="field"><label>海运保险（险别）</label>
+          <select id="insurance"><option>ICC(A)+战争险+罢工险</option><option>仅基本险</option><option>未投保</option></select></div>
+        <div class="field"><label>保险金额覆盖</label>
+          <select id="insCover"><option>110% 及以上</option><option>仅 100%</option><option>不足 110%</option><option>未投保</option></select></div>
+        <div class="field"><label>货代资质</label>
+          <select id="forwarder"><option>有 NVOCC</option><option>无资质</option></select></div>
+      </div>
+      <div class="grid three" style="margin-top:10px">
+        <div class="field"><label>国内段承运资质</label>
+          <select id="domesticCarrier"><option>有道路运输许可</option><option>无道路运输许可</option></select></div>
+        <div class="field"><label>临牌有效期（天，上限 60）</label><input id="tempPlate" type="number" min="0" max="90" placeholder="如 15"></div>
+        <div class="field"><label>包装与绑扎</label>
+          <select id="lashing"><option>符合船司标准</option><option>一般</option><option>未做</option></select></div>
+        <div class="field"><label>滞期费 / 滞箱费条款</label>
+          <select id="demurrage"><option>已约定分担</option><option>未约定</option></select></div>
+        <div class="field"><label>锂电池 SOC（%，非电动留空）</label><input id="soc" type="number" min="0" max="100"></div>
+        <div class="field"><label>UN3171 危包证 / MSDS</label>
+          <select id="un"><option>不适用</option><option>齐备</option><option>缺失</option></select></div>
+        <div class="field"><label>到港 PDI（检验 + 拍照）</label>
+          <select id="arrivalPdi"><option>已做</option><option>未做</option></select></div>
+        <div class="field"><label>目的港堆存 / 滞港</label>
+          <select id="detention"><option>7 天以内</option><option>7-30 天</option><option>超过 30 天</option></select></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 单证 -->
+  <div class="card" data-scope="A B AB D E">
+    <h3><span class="dot"></span>四、单证与认证</h3>
+    <div class="body">
+      <div class="grid three">
+        <div class="field"><label>三单一致（报关/提单/CO/发票）</label>
+          <select id="docs3"><option>是</option><option>否</option></select></div>
+        <div class="field"><label>是否买单出口 / 买卖报关单</label>
+          <select id="buyOrder"><option>否</option><option>是</option></select></div>
+        <div class="field"><label>目的国准入认证</label>
+          <select id="cert"><option>已取得</option><option>办理中</option><option>未取得</option><option>无需认证</option></select></div>
+        <div class="field"><label>目的国售后网点</label>
+          <select id="network"><option>有</option><option>无</option><option>不适用</option></select></div>
+        <div class="field"><label>交车单客户签收 + 质损照片</label>
+          <select id="pod"><option>齐备</option><option>缺失</option></select></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 资金 -->
+  <div class="card" data-scope="A B AB C D E">
+    <h3><span class="dot"></span>五、资金 · 账期 · 汇率</h3>
+    <div class="body">
+      <div class="grid three">
+        <div class="field"><label>账期（天，0 = 全额预付）</label><input id="term" type="number" min="0" placeholder="如 60"></div>
+        <div class="field"><label>预付款比例（%）</label><input id="prepay" type="number" min="0" max="100" placeholder="如 30"></div>
+        <div class="field"><label>出口信用保险</label>
+          <select id="credit"><option>已投保</option><option>未投保</option><option>不适用</option></select></div>
+        <div class="field"><label>收款账户</label>
+          <select id="payPath"><option>公司对公账户</option><option>第三方个人账户</option><option>境外离岸账户</option></select></div>
+        <div class="field"><label>本币兑人民币月波动（%）</label><input id="fx" type="number" min="0" step="0.1" placeholder="如 8"></div>
+        <div class="field"><label>经销商信审分（0-100）</label><input id="creditScore" type="number" min="0" max="100"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 清关 -->
+  <div class="card" data-scope="A B AB D">
+    <h3><span class="dot"></span>六、清关与路径</h3>
+    <div class="body">
+      <div class="grid three">
+        <div class="field"><label>申报货值</label>
+          <select id="declValue"><option>与市场价相符</option><option>明显低报</option></select></div>
+        <div class="field"><label>运输路径</label>
+          <select id="route"><option>直航目的国</option><option>经中亚转口（吉/哈/亚）</option><option>其他第三国转口</option></select></div>
+        <div class="field"><label>报关行</label>
+          <select id="broker"><option>白名单报关行</option><option>借用他人资质</option></select></div>
+        <div class="field"><label>车辆年龄（年）</label><input id="carAge" type="number" min="0" step="0.5"></div>
+        <div class="field"><label>方向盘</label>
+          <select id="drive"><option>左舵（符合目的国）</option><option>右舵</option></select></div>
+        <div class="field"><label>排放标准</label>
+          <select id="emission"><option>符合目的国</option><option>不达标</option><option>不确定</option></select></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 平台 -->
+  <div class="card hide" data-scope="D">
+    <h3><span class="dot"></span>七、二手车平台专项</h3>
+    <div class="body">
+      <div class="grid three">
+        <div class="field"><label>平台模式</label>
+          <select id="platMode"><option>自营</option><option>居间</option><option>商家入驻</option></select></div>
+        <div class="field"><label>商家保证金（万元）</label><input id="platDeposit" type="number" min="0" step="0.5"></div>
+        <div class="field"><label>检测报告</label>
+          <select id="platInsp"><option>有（第三方）</option><option>有（自检）</option><option>无</option></select></div>
+        <div class="field"><label>事故 / 泡水 / 火烧</label>
+          <select id="platAccident"><option>无</option><option>已显性标注</option><option>未标注</option></select></div>
+        <div class="field"><label>里程真实性核验</label>
+          <select id="platMileage"><option>已核验</option><option>未核验</option></select></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 配件 -->
+  <div class="card hide" data-scope="E">
+    <h3><span class="dot"></span>八、零配件专项</h3>
+    <div class="body">
+      <div class="grid three">
+        <div class="field"><label>配件品类</label>
+          <select id="partType"><option>原厂件 OEM</option><option>品牌件</option><option>拆车件</option><option>副厂件</option></select></div>
+        <div class="field"><label>商标授权链</label>
+          <select id="partAuth"><option>完整</option><option>部分</option><option>无</option></select></div>
+        <div class="field"><label>目的国认证（ECE/CE/DOT/3C）</label>
+          <select id="partCert"><option>齐备</option><option>部分</option><option>无</option></select></div>
+        <div class="field"><label>HS 归类</label>
+          <select id="partHs"><option>清晰</option><option>存疑</option><option>未确定</option></select></div>
+        <div class="field"><label>是否危险品（电池/气囊/冷媒）</label>
+          <select id="partDanger"><option>否</option><option>是（已识别）</option><option>是（未识别）</option></select></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 渠道 -->
+  <div class="card" data-scope="C A B AB">
+    <h3><span class="dot"></span>九、渠道与授权</h3>
+    <div class="body">
+      <div class="grid three">
+        <div class="field"><label>是否独家代理</label>
+          <select id="exclusive"><option>否</option><option>是</option></select></div>
+        <div class="field"><label>独家协议是否含退出条款</label>
+          <select id="exitClause"><option>不适用</option><option>含（采购目标/资金恶化/品牌损害）</option><option>不含</option></select></div>
+        <div class="field"><label>上两季采购达成率（%）</label><input id="attain" type="number" min="0" max="200"></div>
+        <div class="field"><label>合规扣分在考核中的权重（%）</label><input id="complianceW" type="number" min="0" max="100" placeholder="如 30"></div>
+        <div class="field"><label>海外团队配置</label>
+          <select id="team"><option>派驻一号位 + 属地业务总（双核）</option><option>仅派驻</option><option>仅属地</option><option>空降单人</option></select></div>
+        <div class="field"><label>财务 / 单证是否双线汇报总部</label>
+          <select id="dualLine"><option>是</option><option>否</option></select></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <button class="btn btn-primary" id="runBtn">运行 AI 规则查核</button>
+    <button class="btn" id="demoBtn">载入示例</button>
+    <button class="btn" id="resetBtn">清空</button>
+    <span style="flex:1"></span>
+    <button class="btn btn-ghost btn-sm" id="saveBtn">保存草稿</button>
+    <button class="btn btn-ghost btn-sm" id="histBtn">历史记录</button>
+  </div>
+</section>
+
+<!-- ================= RIGHT : RESULT ================= -->
+<aside class="pane right">
+  <div class="card">
+    <h3><span class="dot"></span>查核结果</h3>
+    <div class="score">
+      <div>
+        <div class="big" id="scoreVal">--</div>
+        <div class="lbl">风险得分（越低越危险）</div>
+      </div>
+      <div style="flex:1"></div>
+      <div class="verdict v-green" id="verdict">待查核</div>
+    </div>
+    <div class="meta" id="meta">尚未运行。填写左侧要素后点击「运行 AI 规则查核」。</div>
+    <div class="body" style="padding-top:0">
+      <div id="findings"><div class="empty"><span class="icon">◎</span>查核结果会显示在这里</div></div>
+    </div>
+  </div>
+
+  <div class="card noprint">
+    <h3><span class="dot"></span>AI 复核（第二步：把机器没看懂的交给大模型）</h3>
+    <div class="body">
+      <p style="margin:0 0 8px;font-size:11.5px;color:var(--muted)">
+        规则引擎只能查“写得死的条款”。案情里的模糊地带，复制下面这段提示词，粘到任意大模型里做二次纠错，再把结论贴回来。
+      </p>
+      <div class="bar" style="margin:0 0 8px">
+        <button class="btn btn-sm" id="genPrompt">生成 AI 复核提示词</button>
+        <button class="btn btn-sm" id="copyPrompt">复制</button>
+      </div>
+      <textarea id="aiPrompt" placeholder="点击“生成 AI 复核提示词”"></textarea>
+      <div style="margin-top:8px">
+        <label style="font-size:11.5px;color:var(--muted)">AI 复核意见（人工粘贴，进归档报告）</label>
+        <textarea id="aiResult" placeholder="把大模型返回的结论贴在这里"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3><span class="dot"></span>人工审核（第三步）</h3>
+    <div class="body">
+      <div class="gate no" id="gate">红灯项尚未全部处置，暂不可签字。</div>
+      <div class="grid" style="margin-top:10px">
+        <div class="field"><label>审核人</label><input id="reviewer" placeholder="姓名 / 岗位"></div>
+        <div class="field"><label>审核日期</label><input id="reviewDate" type="date"></div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>最终结论</label>
+        <select id="finalDecision">
+          <option value="">请选择</option>
+          <option>放行</option>
+          <option>带条件放行（限期整改）</option>
+          <option>暂缓（补资料后重审）</option>
+          <option>禁行</option>
+        </select>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>审核意见</label>
+        <textarea id="reviewNote" rows="3" placeholder="写清楚：放行理由、条件、整改期限、责任人"></textarea>
+      </div>
+      <div class="bar">
+        <button class="btn btn-primary" id="signBtn" disabled>完成审核并生成报告</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3><span class="dot"></span>归档（第四步）</h3>
+    <div class="body">
+      <div class="bar" style="margin-top:0">
+        <button class="btn" id="printBtn">打印 / 存 PDF</button>
+        <button class="btn" id="jsonBtn">导出 JSON 存档</button>
+        <button class="btn" id="csvBtn">导出问题清单 CSV</button>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin:10px 0 0">
+        归档三件套：查核报告（PDF）+ 结构化数据（JSON）+ 问题清单（CSV）。三者编号一致，便于倒查。
+      </p>
+    </div>
+  </div>
+</aside>
+</div>
+
+<!-- ================= PRINT REPORT ================= -->
+<div id="report"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   0. 工具
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const v = id => ($(id) ? $(id).value.trim() : "");
+const n = id => { const x = parseFloat(v(id)); return isNaN(x) ? null : x; };
+const toast = (msg) => {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(window.__tt); window.__tt = setTimeout(() => t.classList.remove("show"), 1800);
+};
+const today = () => new Date().toISOString().slice(0, 10);
+
+/* =========================================================
+   1. 规则库（全部来自 6 本 SOP 的阈值，改这里等于改制度）
+   ========================================================= */
+const RULES = [
+  /* --- 车源 --- */
+  {id:"S01", cat:"车源", lvl:"red", ref:"02 SOP §2.1",
+   when:()=>["抵押未解","查封","待核实"].includes(v("owner")),
+   t:()=>`权属状态异常：${v("owner")}`, d:"权属不清的车一旦付款，追款周期以月计，且车辆不能过户、不能处置。",
+   fix:"立即停止付款并锁车；取得解押/解封证明或登记地车管所核验函后方可重启。"},
+  {id:"S02", cat:"车源", lvl:"red", ref:"02 SOP §2.1 / 06 SOP §5",
+   when:()=>v("invoice")==="无票" && ["外采","寄售","代采"].includes(v("srcType")),
+   t:()=>"无进项票车源进入采购流程", d:"个人散户或不合规供应商无票，退税池无法使用，且存在虚开风险。",
+   fix:"转免税/征税出口，不得申报退税；或要求供应商补开合规发票后再入库。"},
+  {id:"S03", cat:"车源", lvl:"red", ref:"02 SOP §2.1",
+   when:()=>v("vin")==="否",
+   t:()=>"VIN 五处不一致", d:"铭牌、拓印、登记证书、发票、许可证任何一处不符，直接触发海关与监管风险。",
+   fix:"停发运，逐处比对并留存实物拓印照片；查明原因前不得报关。"},
+  {id:"S04", cat:"车源", lvl:"red", ref:"03 SOP §3",
+   when:()=>{const x=n("insp");return x!==null && x<60;},
+   t:()=>`检测评分 ${v("insp")} 分（<60）`, d:"结构性缺陷或多项不达标，按正常车出口必然引发纠纷。",
+   fix:"降级为拆解/特定市场，或退车；不得按正常车定价与上架。"},
+  {id:"S05", cat:"车源", lvl:"amber", ref:"03 SOP §3",
+   when:()=>{const x=n("insp");return x!==null && x>=60 && x<70;},
+   t:()=>`检测评分 ${v("insp")} 分（60-69，C 级）`, d:"可出但须限定市场并显性标注瑕疵。",
+   fix:"仅发往接受 C 级车的市场，商品页明确标注瑕疵项，价格按 C 级系数。"},
+  {id:"S06", cat:"车源", lvl:"red", ref:"03 SOP §3",
+   when:()=>{const x=n("soh");return x!==null && x<70;},
+   t:()=>`电池 SOH ${v("soh")}%（<70%）`, d:"SOH 低于 70% 的电动车在目的国残值塌方，且多数市场不接受为正常二手车。",
+   fix:"系统硬拦截：不得生成正常出口订单，只能拆解或降级市场。"},
+  {id:"S07", cat:"车源", lvl:"amber", ref:"02 SOP §6",
+   when:()=>{const x=n("aging");return x!==null && x>90;},
+   t:()=>`库龄 ${v("aging")} 天（>90）`, d:"滞库车持续计提跌价，且占用资金与车位。",
+   fix:"触发强制处置评审（拍卖/转口/拆解三选一），评审前停止同款新增采购。"},
+  {id:"S08", cat:"车源", lvl:"amber", ref:"02 SOP §5",
+   when:()=>{const x=n("deposit");return x!==null && x>30;},
+   t:()=>`外采定金 ${v("deposit")}%（>30%）`, d:"定金超过 30% 意味着资金风险敞口大于货物控制权。",
+   fix:"升 C 档审批并附履约担保（保函/第三方担保/货权质押）；无担保不得放款。"},
+  {id:"S09", cat:"车源", lvl:"amber", ref:"02 SOP §3",
+   when:()=>v("supGrade")==="未入白名单" || v("supGrade")==="C",
+   t:()=>`供应商等级：${v("supGrade")}`, d:"未入白名单或 C 级供应商只能试单，不得批量。",
+   fix:"单笔≤5 台、总价≤50 万、见车见证见票后付款；三单合格后转正。"},
+  {id:"S10", cat:"车源", lvl:"red", ref:"02 SOP §2.1 / 商产发〔2012〕318 号",
+   when:()=>v("newish")==="是" && v("aftersaleDoc")==="未附",
+   t:()=>"准新车（<180 天）未附《售后维修服务确认书》", d:"2026-01-01 起，注册登记不满 180 天的准新车出口必须附主机厂确认书，否则不发许可证。",
+   fix:"补齐确认书（含出口国别、网点信息、主机厂盖章）后再申报出口许可。"},
+
+  /* --- 物流 --- */
+  {id:"L01", cat:"物流", lvl:"red", ref:"02 SOP / 06 SOP",
+   when:()=>v("forwarder")==="无资质",
+   t:()=>"货代无 NVOCC 资质", d:"提单失控、目的港换单拖延、滞港费失控的典型起点。",
+   fix:"更换为白名单货代；已订舱的，要求出具 NVOCC 备案与目的港代理确认函。"},
+  {id:"L02", cat:"物流", lvl:"amber", ref:"06 SOP §5",
+   when:()=>v("insurance")==="仅基本险" || v("insurance")==="未投保",
+   t:()=>`海运保险：${v("insurance")}`, d:"红海/黑海航线绕行、战争与罢工频发，基本险不覆盖。",
+   fix:"补投 ICC(A) + 战争险 + 罢工险；未生效前不得装船。"},
+  {id:"L03", cat:"物流", lvl:"red", ref:"06 SOP / 船司要求",
+   when:()=>v("un")==="缺失",
+   t:()=>"锂电池 UN3171 危包证 / MSDS 缺失", d:"船司拒运，或到港被扣；新能源车属 9 类危险品。",
+   fix:"补齐 UN38.3、MSDS、危包证与应急方案；同时将 SOC 降至 30%-50%。"},
+  {id:"L04", cat:"物流", lvl:"amber", ref:"船司要求",
+   when:()=>{const x=n("soc");return x!==null && x>50;},
+   t:()=>`锂电池 SOC ${v("soc")}%（>50%）`, d:"多数船司要求电动车 SOC ≤30%-50%，超限可能被拒装。",
+   fix:"装船前放电至 30%-50%，并在订舱时书面确认船司要求。"},
+  {id:"L05", cat:"物流", lvl:"red", ref:"Incoterms 2020 / 06 SOP §2",
+   when:()=>v("incoterm")==="DDP" && n("term")!==null && n("term")>0,
+   t:()=>`DDP 却给了 ${v("term")} 天账期`, d:"DDP 下卖方承担全程运输、进口清关与关税；货款未收，等于货权与关税双重敞口押在客户身上。",
+   fix:"改 DAP/CIF + 全额预付；确需 DDP 的，加价覆盖关税并将清关责任、税费垫付写进合同。"},
+  {id:"L06", cat:"物流", lvl:"red", ref:"06 SOP §5 物流",
+   when:()=>v("domesticCarrier")==="无道路运输许可",
+   t:()=>"国内段承运无道路运输许可", d:"无证承运出事故，货损赔付、行政处罚落在委托方，保险也可能以“违规运输”拒赔。",
+   fix:"换有《道路运输经营许可证》的承运商，签运输合同并留存资质复印件与保单。"},
+  {id:"L07", cat:"物流", lvl:"red", ref:"道路交通安全法 / 临牌规定",
+   when:()=>{const x=n("tempPlate");return x!==null && x>60;},
+   t:()=>`临牌已用 ${v("tempPlate")} 天（上限 60）`, d:"临牌超期上路属无牌行驶，扣车罚款，且商业险通常不赔。",
+   fix:"暂停移动车辆，重新申领或改由板车运输；建立临牌到期提醒（提前 5 天）。"},
+  {id:"L08", cat:"物流", lvl:"amber", ref:"临牌规定",
+   when:()=>{const x=n("tempPlate");return x!==null && x>=45 && x<=60;},
+   t:()=>`临牌 ${v("tempPlate")} 天，临近上限`, d:"剩余不足 15 天，集港或移库一旦延误就会超期。",
+   fix:"倒排集港时间，或提前改板车；到期前 5 天必须完成装船或入库。"},
+  {id:"L09", cat:"物流", lvl:"red", ref:"06 SOP §5",
+   when:()=>v("carrier")==="未知",
+   t:()=>"承运人未核实", d:"不知船司就订舱，等于把货交给陌生人；甩柜、改港、拒运锂电都无从追责。",
+   fix:"确认实际承运人（非仅货代），核验其航线资质、危险品承运记录与目的港代理。"},
+  {id:"L10", cat:"物流", lvl:"amber", ref:"06 SOP §5",
+   when:()=>v("carrier")==="临时承运人",
+   t:()=>"使用临时承运人", d:"临时船司舱位不稳、改港频繁，旺季甩柜概率显著高于白名单船司。",
+   fix:"要求出具舱位确认与改港赔付条款；同步锁定备选船司，避免单一依赖。"},
+  {id:"L11", cat:"物流", lvl:"red", ref:"06 SOP §5 / 战争险",
+   when:()=>["红海航线","黑海航线"].includes(v("seaRoute")) && v("insurance")!=="ICC(A)+战争险+罢工险",
+   t:()=>`${v("seaRoute")}未投战争险`, d:"红海/黑海属战争与罢工高发区，基本险与 ICC(A) 均不覆盖战争风险，绕行成本还会翻倍。",
+   fix:"加保战争险 + 罢工险并确认承保该航线；否则改绕行好望角并重算运费与交期。"},
+  {id:"L12", cat:"物流", lvl:"red", ref:"海商法 / 提单实务",
+   when:()=>v("blType")==="电放" && n("prepay")!==null && n("prepay")<100,
+   t:()=>`电放提单但预付仅 ${v("prepay")}%`, d:"电放即放弃正本提单控货权，货到即放；款没收全，等于把货送了。",
+   fix:"改回正本提单（或凭银行保函放货）；确需电放的，收齐全款再发指令。"},
+  {id:"L13", cat:"物流", lvl:"red", ref:"06 SOP §5",
+   when:()=>v("destAgent")==="无",
+   t:()=>"目的港无代理", d:"到港无人接货、无人换单、无人处理查验，直接进入滞港与滞箱计费。",
+   fix:"指定目的港代理并出具授权书；无代理的市场只做 DAP 以内的条款。"},
+  {id:"L14", cat:"物流", lvl:"amber", ref:"06 SOP §5 / 保险惯例",
+   when:()=>["仅 100%","不足 110%"].includes(v("insCover")),
+   t:()=>`保险金额覆盖：${v("insCover")}`, d:"惯例按发票金额 110% 投保，覆盖运费与预期利润；只保 100% 时，施救费与共同海损分摊会自己掏。",
+   fix:"按 CIF 价 110% 投保，保费差额通常不到货值 0.05%。"},
+  {id:"L15", cat:"物流", lvl:"amber", ref:"06 SOP §5",
+   when:()=>v("demurrage")==="未约定",
+   t:()=>"滞期费 / 滞箱费未约定分担", d:"船司按天计费且费率跳档，未约定则全部由订舱方承担，清关拖延一周就可能吃掉整车毛利。",
+   fix:"合同写明免堆期、滞期费率与分担比例；清关资料不齐不得订舱。"},
+  {id:"L16", cat:"物流", lvl:"red", ref:"CTU Code / 船司绑扎标准",
+   when:()=>v("lashing")==="未做",
+   t:()=>"集装箱绑扎未做", d:"车辆在箱内位移会造成批量磕碰与结构损伤，船司查勘后可直接拒装或拒赔。",
+   fix:"按 CTU Code 与船司标准做四点绑扎 + 垫木，装箱拍照留存（含箱号与封条）。"},
+  {id:"L17", cat:"物流", lvl:"amber", ref:"CTU Code",
+   when:()=>v("lashing")==="一般",
+   t:()=>"绑扎仅一般水平", d:"未按船司标准执行，遇大风浪仍可能位移；出险时保险公司会质疑“积载不当”。",
+   fix:"补强绑扎并留存照片；高价值车改用专用支架或滚装。"},
+  {id:"L18", cat:"物流", lvl:"amber", ref:"03 SOP §8",
+   when:()=>v("arrivalPdi")==="未做",
+   t:()=>"到港未做 PDI", d:"未在目的港第一时间检验拍照，运输质损与随车件缺失无法举证，责任回落到出口商。",
+   fix:"到港 48 小时内完成 PDI（外观六面、里程、随车件、VIN 拓印），异常即时发异议函。"},
+  {id:"L19", cat:"物流", lvl:"red", ref:"06 SOP §5",
+   when:()=>v("detention")==="超过 30 天",
+   t:()=>"目的港滞港超过 30 天", d:"滞箱费按阶梯跳涨，且超期货物可能被船司申请拍卖或强制退运。",
+   fix:"立即评估转口/退运/当地处置三条路径，同步法务介入；滞港费与客户责任书面确认。"},
+  {id:"L20", cat:"物流", lvl:"amber", ref:"06 SOP §5",
+   when:()=>v("detention")==="7-30 天",
+   t:()=>"目的港滞港 7-30 天", d:"已进入计费区间，每多一天都是纯损失，且可能错过客户销售窗口。",
+   fix:"查明滞港原因（单证/查验/客户不提货），定责任方与最后提货日。"},
+
+  /* --- 单证退税 --- */
+  {id:"D01", cat:"单证", lvl:"red", ref:"06 SOP §8",
+   when:()=>v("docs3")==="否",
+   t:()=>"三单不一致", d:"报关单/提单/CO/发票/VIN 任一处不符，改单即违规，且直接卡清关。",
+   fix:"锁发运，单证中心逐项核对；已报关的不得私下改单，须走正式改单流程并法务会签。"},
+  {id:"D02", cat:"单证", lvl:"red", ref:"2025 年 8 号文",
+   when:()=>v("buyOrder")==="是",
+   t:()=>"买单出口 / 买卖报关单", d:"视同自营征税，追缴+罚款，情节严重停止退税权 3 年并追刑责。",
+   fix:"立即终止该路径；已发生的，主动向税务说明并补税，留存整改记录。"},
+  {id:"D03", cat:"单证", lvl:"red", ref:"2025 年 17 号公告",
+   when:()=>v("broker")==="借用他人资质",
+   t:()=>"借用他人报关资质", d:"数据不落地、稽查倒查时责任全在出口商，且代理出口未报委托方按自营征企业所得税。",
+   fix:"改用白名单报关行；代理出口必须签规范委托协议并报送实际委托方信息。"},
+  {id:"D04", cat:"单证", lvl:"red", ref:"03 SOP §6",
+   when:()=>v("cert")==="未取得" && v("market")!=="其他新兴市场",
+   t:()=>`目的国准入认证：${v("cert")}`, d:"无认证（EU WVTA/CoC、俄 OTTC、海湾 SASO/SABER、澳洲 RAV 等）车辆无法上牌，到港即成死库存。",
+   fix:"发运前完成认证或改发可接受市场；不得“先发后补”。"},
+  {id:"D05", cat:"单证", lvl:"amber", ref:"03 SOP §6",
+   when:()=>v("cert")==="办理中",
+   t:()=>"准入认证办理中", d:"认证周期不可控（俄 OTTC 本土实验室可达 1 年、单车 4000 美元起）。",
+   fix:"取得受理回执与预计出证日，倒排发运计划；超期则改港或转口。"},
+  {id:"D06", cat:"单证", lvl:"red", ref:"05 SOP / 商产发〔2012〕318 号",
+   when:()=>v("network")==="无" && ["A","B","AB","C"].includes(v("bizType")),
+   t:()=>"目的国无售后网点却做品牌直营", d:"未建境外售后网点不得授权或自营出口；售后缺位会引发集体投诉与品牌塌方。",
+   fix:"改为 TT 预付散货、不做品牌直营；或先建网点/签约第三方服务商。"},
+  {id:"D07", cat:"单证", lvl:"amber", ref:"03 SOP §8",
+   when:()=>v("pod")==="缺失",
+   t:()=>"交车单无签收 / 无质损照片", d:"到港后质损争议无法举证，赔付责任回落到出口商。",
+   fix:"补 PDI 双签、VIN 拓印、六面照片；交车单加 48 小时质损异议条款。"},
+
+  /* --- 资金 --- */
+  {id:"F01", cat:"资金", lvl:"red", ref:"06 SOP §2",
+   when:()=>v("payPath")==="第三方个人账户",
+   t:()=>"收款进入第三方个人账户", d:"典型的三流不一致，外汇局关注、反洗钱高风险，且资金安全无保障。",
+   fix:"改为公司对公账户或经备案的离岸账户；已收款的原路退回重收。"},
+  {id:"F02", cat:"资金", lvl:"amber", ref:"06 SOP §2",
+   when:()=>v("payPath")==="境外离岸账户",
+   t:()=>"收款走境外离岸账户", d:"需有真实贸易背景与备案，否则易被认定为资金回流。",
+   fix:"核验离岸账户备案与贸易背景资料，确保合同/发票/提单主体一致。"},
+  {id:"F03", cat:"资金", lvl:"red", ref:"05 SOP §4 / 06 SOP §3",
+   when:()=>{const t=n("term"),c=n("creditScore");return t!==null && t>0 && c!==null && c<60;},
+   t:()=>`信审 ${v("creditScore")} 分（<60）仍给账期 ${v("term")} 天`, d:"信审低于 60 分必须立即停止赊销，只做 TT 预付。",
+   fix:"改为全额预付或信用证；已发货的启动催收阶梯并追加担保。"},
+  {id:"F04", cat:"资金", lvl:"amber", ref:"05 SOP §4",
+   when:()=>{const t=n("term"),c=n("creditScore");return t!==null && t>0 && c!==null && c>=60 && c<80;},
+   t:()=>`信审 ${v("creditScore")} 分（60-79）给账期`, d:"黄灯客户授信需压缩账期、限量发货或追加担保。",
+   fix:"账期压缩至 ≤30 天，月度发货量不超过前 3 个月均值 50%，追加担保后复评。"},
+  {id:"F05", cat:"资金", lvl:"red", ref:"05 SOP §4",
+   when:()=>{const p=n("prepay");const m=v("market");return p!==null && p<30 && ["非洲","拉美","东南亚","俄罗斯 / 中亚（EAEU）","其他新兴市场"].includes(m);},
+   t:()=>`新兴市场预付 ${v("prepay")}%（<30%）`, d:"新兴市场汇率与信用风险高，预付不足 30% 等于用自有资金替客户垫资。",
+   fix:"提高预付至 ≥30%，或改为信用证/信保覆盖后放账。"},
+  {id:"F06", cat:"资金", lvl:"amber", ref:"06 SOP §6",
+   when:()=>{const t=n("term");return t!==null && t>60 && v("credit")==="未投保";},
+   t:()=>`账期 ${v("term")} 天且无信保`, d:"无信保的长账期等于无担保赊销，坏账直接冲利润。",
+   fix:"投保出口信用险（覆盖应收 ≥90%），或缩短账期至红线内。"},
+  {id:"F07", cat:"资金", lvl:"red", ref:"06 SOP §4",
+   when:()=>{const x=n("fx");return x!==null && x>15;},
+   t:()=>`汇率月波动 ${v("fx")}%（>15%）`, d:"超过 15% 时毛利可能被汇率全部吃掉，报价与合同价失效。",
+   fix:"暂停发货，重签价格条款或锁汇后再执行。"},
+  {id:"F08", cat:"资金", lvl:"amber", ref:"06 SOP §4",
+   when:()=>{const x=n("fx");return x!==null && x>10 && x<=15;},
+   t:()=>`汇率月波动 ${v("fx")}%（10%-15%）`, d:"需重算报价并考虑锁汇。",
+   fix:"暂停新报价，按新汇率重算；在手订单评估锁汇成本。"},
+
+  /* --- 清关 --- */
+  {id:"C01", cat:"清关", lvl:"red", ref:"06 SOP §8",
+   when:()=>v("declValue")==="明显低报",
+   t:()=>"申报货值明显低报", d:"EAEU RMS 统一比价、欧盟 OLAF 稽查、美国 CBP 原产地反查，补税+罚款+信用降级。",
+   fix:"按真实成交价申报；已低报的主动披露补税，不得继续。"},
+  {id:"C02", cat:"清关", lvl:"red", ref:"06 SOP §5",
+   when:()=>v("route")==="经中亚转口（吉/哈/亚）",
+   t:()=>"经中亚转口进俄", d:"2024-04 起 EAEU 统一 RMS 比价，低报补差额 + 报废税；属红灯通道。",
+   fix:"改直航或合规转口；不得以转口规避报废税与认证。"},
+  {id:"C03", cat:"清关", lvl:"red", ref:"03 SOP §6",
+   when:()=>v("drive")==="右舵",
+   t:()=>"右舵车进入左舵市场", d:"多数左舵国家禁止右舵车上牌，到港即无法处置。",
+   fix:"确认目的国法规；不合规的改发右舵市场（如澳洲、英国、部分非洲）。"},
+  {id:"C04", cat:"清关", lvl:"amber", ref:"03 SOP §6",
+   when:()=>v("emission")!=="符合目的国",
+   t:()=>`排放标准：${v("emission")}`, d:"排放不达标（欧 5/国 6 边界）会被拒关或限制上牌。",
+   fix:"取得目的国排放准入证明；不达标的改发宽松市场。"},
+
+  /* --- 平台 --- */
+  {id:"P01", cat:"平台", lvl:"red", ref:"03 SOP §5",
+   when:()=>v("bizType")==="D" && v("platInsp")==="无",
+   t:()=>"平台车辆无检测报告", d:"无检测报告即上架，纠纷时平台无法举证，属披露义务缺失。",
+   fix:"下架；完成第三方检测并上传报告后方可重新上架。"},
+  {id:"P02", cat:"平台", lvl:"red", ref:"03 SOP §5",
+   when:()=>v("bizType")==="D" && v("platAccident")==="未标注",
+   t:()=>"事故/泡水/火烧车未显性标注", d:"隐瞒重大车况属欺诈性陈述，平台先行赔付后可向商家追偿，但品牌损失不可逆。",
+   fix:"立即下架并补披露；已成交的启动退车+赔付流程，商家按 12 分制扣分清退。"},
+  {id:"P03", cat:"平台", lvl:"amber", ref:"03 SOP §2",
+   when:()=>v("bizType")==="D" && v("platMode")==="商家入驻" && (n("platDeposit")===null || n("platDeposit")<5),
+   t:()=>`商家保证金 ${v("platDeposit")||0} 万元（<5 万）`, d:"保证金是先行赔付的资金来源，低于地板值等于平台自担风险。",
+   fix:"补足至 ≥5 万元（现金或银行保函），余额低于应缴 60% 的 24 小时内补足。"},
+  {id:"P04", cat:"平台", lvl:"amber", ref:"03 SOP §3",
+   when:()=>v("bizType")==="D" && v("platMileage")==="未核验",
+   t:()=>"里程未核验", d:"调表是二手车纠纷第一大原因，且举证责任在平台。",
+   fix:"补维保记录 + OBD 读取，出具里程核验结论并写入检测报告。"},
+
+  /* --- 配件 --- */
+  {id:"E01", cat:"配件", lvl:"red", ref:"04 SOP §2",
+   when:()=>v("bizType")==="E" && v("partAuth")==="无",
+   t:()=>"商标授权链缺失", d:"无授权原厂件禁售，商标侵权一票否决：海关扣货、品牌方投诉、平台下架、刑事风险。",
+   fix:"立即停售并下架；补齐授权链（品牌方→总代→我方）后方可恢复。"},
+  {id:"E02", cat:"配件", lvl:"red", ref:"04 SOP §4",
+   when:()=>v("bizType")==="E" && v("partCert")==="无",
+   t:()=>"目的国认证缺失", d:"ECE R90/CE/DOT/3C 缺失，海关直接扣货，且不得在目的国销售。",
+   fix:"按品类补齐认证；未取得认证的 SKU 不得出运。"},
+  {id:"E03", cat:"配件", lvl:"red", ref:"04 SOP §5",
+   when:()=>v("bizType")==="E" && v("partDanger")==="是（未识别）",
+   t:()=>"危险品属性未识别", d:"电池、气囊、冷媒属危险品，未识别将导致瞒报，面临刑事与巨额罚款。",
+   fix:"重新做危险品识别与分类，办理危包证；瞒报过的批次不得复运。"},
+  {id:"E04", cat:"配件", lvl:"amber", ref:"04 SOP §5",
+   when:()=>v("bizType")==="E" && v("partHs")!=="清晰",
+   t:()=>`HS 归类：${v("partHs")}`, d:"归类错误导致申报不实，退税受阻且可能被追罚。",
+   fix:"做预归类裁定或委托专业归类；归类未定的 SKU 暂缓报关。"},
+
+  /* --- 渠道 --- */
+  {id:"H01", cat:"渠道", lvl:"red", ref:"05 SOP §5 / 退出条款模板",
+   when:()=>v("exclusive")==="是" && v("exitClause")==="不含",
+   t:()=>"独家代理协议无退出条款", d:"小鹏澳洲 TrueEV 的教训：超一年未采购、454 台订单违约，没有退出条款只能被动接盘。",
+   fix:"签署补充协议，加入采购目标/资金恶化/品牌损害三项触发 + 提前 3 个月通知 + 售后过渡 12 个月。"},
+  {id:"H02", cat:"渠道", lvl:"amber", ref:"05 SOP §6",
+   when:()=>{const x=n("attain");return v("exclusive")==="是" && x!==null && x<80;},
+   t:()=>`上两季采购达成率 ${v("attain")}%（<80%）`, d:"连续两季未达 80% 应降级为非独家或终止。",
+   fix:"启动降级评估；同步寻找第二家经销商，避免渠道真空。"},
+  {id:"H03", cat:"渠道", lvl:"amber", ref:"01 总方案 §8.1",
+   when:()=>{const x=n("complianceW");return x!==null && x<20;},
+   t:()=>`合规扣分权重 ${v("complianceW")}%（<20%）`, d:"合规权重过低，业务必然冲边界。",
+   fix:"调整考核方案，合规权重提至 ≥20%，一票否决项单列。"},
+  {id:"H04", cat:"渠道", lvl:"amber", ref:"05 SOP §2",
+   when:()=>v("team")==="空降单人" || v("team")==="仅属地",
+   t:()=>`团队配置：${v("team")}`, d:"单人空降或纯属地团队，缺少制衡与总部接口，容易形成信息孤岛。",
+   fix:"重点市场实行“派驻一号位 + 属地业务总”双核；次要市场改合资/代运营。"},
+  {id:"H05", cat:"渠道", lvl:"amber", ref:"05 SOP §3",
+   when:()=>v("dualLine")==="否",
+   t:()=>"财务/单证未双线汇报总部", d:"属地一号位单线管理财务单证，等于自己批自己。",
+   fix:"财务、单证实线报总部，属地只有考核建议权。"},
+];
+
+/* =========================================================
+   2. 查核
+   ========================================================= */
+let STATE = { findings: [], score: null, verdict: "", ts: null, caseNo: "" };
+
+function visibleScope(type){
+  document.querySelectorAll("[data-scope]").forEach(card=>{
+    const scopes = card.dataset.scope.split(" ");
+    card.classList.toggle("hide", !scopes.includes(type));
+  });
+}
+
+function collect(){
+  const o = {};
+  document.querySelectorAll("input[id],select[id],textarea[id]").forEach(el=>{
+    if(el.closest("#report")) return;
+    o[el.id] = el.value;
+  });
+  return o;
+}
+
+function runCheck(){
+  const type = v("bizType");
+  const f = [];
+  RULES.forEach(r=>{
+    let hit = false;
+    try { hit = r.when(); } catch(e){ hit = false; }
+    if(hit) f.push({...r, title:r.t(), disp:"", note:""});
+  });
+  // 只保留与当前业务相关的规则（平台/配件规则已在 when 里判断）
+  const red = f.filter(x=>x.lvl==="red").length;
+  const amber = f.filter(x=>x.lvl==="amber").length;
+  let score = 100 - red*14 - amber*5;
+  if(score < 0) score = 0;
+  let verdict = red>0 ? "禁行 / 立即整改" : (amber>0 ? "带条件放行" : "放行");
+  let vcls = red>0 ? "v-red" : (amber>0 ? "v-amber" : "v-green");
+
+  STATE = {
+    findings: f, score, verdict, ts: new Date().toLocaleString("zh-CN"),
+    caseNo: v("caseNo") || ("RC-" + Date.now().toString().slice(-8)),
+    type, red, amber, data: collect()
+  };
+
+  $("scoreVal").textContent = score;
+  $("verdict").textContent = verdict;
+  $("verdict").className = "verdict " + vcls;
+  $("meta").innerHTML = `业务类型：${$("bizType").selectedOptions[0].text}　｜　红灯 <b style="color:#C00000">${red}</b> 项　黄灯 <b style="color:#9C6500">${amber}</b> 项　｜　${STATE.ts}`;
+
+  renderFindings();
+  updateSteps(2);
+  updateGate();
+  toast(`查核完成：${red} 红 / ${amber} 黄`);
+}
+
+function renderFindings(){
+  const box = $("findings");
+  if(!STATE.findings.length){
+    box.innerHTML = `<div class="empty"><span class="icon">✓</span>未触发任何红线规则。<br>仍建议做一次 AI 复核，确认模糊地带。</div>`;
+    return;
+  }
+  const order = {red:0, amber:1, info:2};
+  const list = [...STATE.findings].sort((a,b)=>order[a.lvl]-order[b.lvl]);
+  box.innerHTML = list.map((x,i)=>{
+    const cls = x.lvl==="red"?"red":"amber";
+    const tag = x.lvl==="red"?"红灯 · 禁行项":"黄灯 · 需条件";
+    return `<div class="finding ${cls}" data-idx="${STATE.findings.indexOf(x)}">
+      <div class="t"><span>${x.title}</span><span class="ref">${x.cat}｜${tag}｜${x.ref}</span></div>
+      <div class="d">${x.d}</div>
+      <div class="fix">处置建议：${x.fix}</div>
+      <div class="rv">
+        <select class="rvSel">
+          <option value="">处置…</option>
+          <option>已整改</option><option>已升级审批</option><option>驳回（附理由）</option><option>接受风险（需上级签批）</option>
+        </select>
+        <input class="rvNote" placeholder="备注：谁在何时怎么处理">
+      </div>
+    </div>`;
+  }).join("");
+
+  box.querySelectorAll(".rvSel").forEach(sel=>{
+    sel.addEventListener("change", e=>{
+      const idx = +e.target.closest(".finding").dataset.idx;
+      STATE.findings[idx].disp = e.target.value;
+      updateGate();
+    });
+  });
+  box.querySelectorAll(".rvNote").forEach(inp=>{
+    inp.addEventListener("input", e=>{
+      const idx = +e.target.closest(".finding").dataset.idx;
+      STATE.findings[idx].note = e.target.value;
+    });
+  });
+}
+
+function updateGate(){
+  const reds = STATE.findings.filter(x=>x.lvl==="red");
+  const undone = reds.filter(x=>!x.disp).length;
+  const gate = $("gate"), btn = $("signBtn");
+  if(!STATE.ts){ gate.className="gate no"; gate.textContent="尚未查核。"; btn.disabled=true; return; }
+  if(undone>0){
+    gate.className="gate no";
+    gate.textContent=`还有 ${undone} 个红灯项未处置，不可签字放行。`;
+    btn.disabled=true;
+  } else {
+    gate.className="gate ok";
+    gate.textContent= reds.length ? `全部 ${reds.length} 个红灯项已处置，可提交审核。` : "无红灯项，可直接提交审核。";
+    btn.disabled=false;
+  }
+}
+
+function updateSteps(k){
+  ["s1","s2","s3","s4"].forEach((id,i)=>{
+    const el=$(id); el.classList.remove("on","done");
+    if(i+1<k) el.classList.add("done");
+    if(i+1===k) el.classList.add("on");
+  });
+}
+
+/* =========================================================
+   3. AI 提示词
+   ========================================================= */
+function buildPrompt(){
+  const d = STATE.data || collect();
+  const F = STATE.findings.map((x,i)=>`${i+1}. [${x.lvl==="red"?"红":"黄"}] ${x.title}（${x.ref}）：${x.d} 建议：${x.fix}`).join("\n");
+  return `你是汽车出口贸易的资深风控总监。下面是一笔业务的要素和机器规则查核结果，请你做二次复核。
+
+【业务要素】
+业务类型：${$("bizType").selectedOptions[0].text}
+目的国：${d.market}
+合同金额：${d.amount||"-"} 万元，数量：${d.qty||"-"}
+车源：${d.srcType}；权属=${d.owner}；票证=${d.invoice}；VIN一致=${d.vin}；检测分=${d.insp||"-"}；SOH=${d.soh||"-"}；库龄=${d.aging||"-"}天；定金=${d.deposit||"-"}%
+物流：${d.mode}；${d.incoterm}；承运人=${d.carrier}；航线=${d.seaRoute}；提单=${d.blType}；目的港代理=${d.destAgent}；险别=${d.insurance}；保额=${d.insCover}；货代=${d.forwarder}；国内承运=${d.domesticCarrier}；临牌=${d.tempPlate||"-"}天；绑扎=${d.lashing}；滞期条款=${d.demurrage}；SOC=${d.soc||"-"}%；UN3171=${d.un}；到港PDI=${d.arrivalPdi}；滞港=${d.detention}
+单证：三单一致=${d.docs3}；买单出口=${d.buyOrder}；认证=${d.cert}；售后网点=${d.network}；签收=${d.pod}
+资金：账期=${d.term||"-"}天；预付=${d.prepay||"-"}%；信保=${d.credit}；收款=${d.payPath}；汇率波动=${d.fx||"-"}%；信审=${d.creditScore||"-"}
+清关：申报=${d.declValue}；路径=${d.route}；报关行=${d.broker}；车龄=${d.carAge||"-"}；方向盘=${d.drive}；排放=${d.emission}
+渠道：独家=${d.exclusive}；退出条款=${d.exitClause}；达成率=${d.attain||"-"}%；合规权重=${d.complianceW||"-"}%；团队=${d.team}
+
+【机器查核结果：${STATE.red} 红 / ${STATE.amber} 黄】
+${F || "（无）"}
+
+【请你输出】
+1. 机器漏判：还有哪些风险没被列出来（按严重程度排序，最多 5 条）。
+2. 机器误判：哪条规则在本案不适用，为什么。
+3. 处置优先级：如果只能做 3 件事，做哪 3 件。
+4. 结论：放行 / 带条件放行 / 缓做 / 禁行，一句话理由。
+要求：只说事实与条款，不要客套，不要重复机器已经说过的内容，控制在 600 字内。`;
+}
+
+/* =========================================================
+   4. 报告
+   ========================================================= */
+function buildReport(){
+  const d = STATE.data;
+  const rows = STATE.findings.map((x,i)=>`<tr>
+    <td>${i+1}</td><td>${x.cat}</td><td>${x.lvl==="red"?"红":"黄"}</td>
+    <td>${x.title}</td><td>${x.d}</td><td>${x.fix}</td>
+    <td>${x.disp||"未处置"}</td><td>${x.note||""}</td></tr>`).join("");
+  const meta = [
+    ["业务类型",$("bizType").selectedOptions[0].text],["目的国",d.market],
+    ["客户/经销商",d.customer||"-"],["合同金额",(d.amount||"-")+" 万元"],
+    ["业务编号",STATE.caseNo],["查核时间",STATE.ts],
+    ["风险得分",STATE.score],["机器结论",STATE.verdict]
+  ].map(([k,x])=>`<tr><td style="width:110px;background:#F7F9FC;font-weight:600">${k}</td><td>${x}</td></tr>`).join("");
+
+  $("report").innerHTML = `
+  <div class="rep-h">汽车出口业务风险查核报告</div>
+  <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.0</div>
+  <table class="rep-table">${meta}</table>
+  <h4 style="margin:14px 0 6px;color:#1F3864">一、查核结论</h4>
+  <p style="margin:0 0 8px">本次共触发 <b>${STATE.red}</b> 项红灯、<b>${STATE.amber}</b> 项黄灯，风险得分 <b>${STATE.score}</b>，
+  机器判定为 <b>${STATE.verdict}</b>。</p>
+  <h4 style="margin:14px 0 6px;color:#1F3864">二、问题清单与处置</h4>
+  <table class="rep-table">
+    <tr><th>#</th><th>环节</th><th>等级</th><th>问题</th><th>风险说明</th><th>处置建议</th><th>人工处置</th><th>备注</th></tr>
+    ${rows || '<tr><td colspan="8">未触发红线</td></tr>'}
+  </table>
+  <h4 style="margin:14px 0 6px;color:#1F3864">三、AI 复核意见</h4>
+  <p style="white-space:pre-wrap;font-size:12px">${($("aiResult").value||"（未填写）").replace(/</g,"&lt;")}</p>
+  <h4 style="margin:14px 0 6px;color:#1F3864">四、人工审核</h4>
+  <table class="rep-table">
+    <tr><td style="width:110px;background:#F7F9FC;font-weight:600">审核人</td><td>${$("reviewer").value||"-"}</td>
+        <td style="width:110px;background:#F7F9FC;font-weight:600">日期</td><td>${$("reviewDate").value||"-"}</td></tr>
+    <tr><td style="background:#F7F9FC;font-weight:600">最终结论</td><td>${$("finalDecision").value||"-"}</td>
+        <td style="background:#F7F9FC;font-weight:600">签字</td><td></td></tr>
+    <tr><td style="background:#F7F9FC;font-weight:600">审核意见</td><td colspan="3">${($("reviewNote").value||"-").replace(/</g,"&lt;")}</td></tr>
+  </table>
+  <p style="font-size:10.5px;color:#6B7280;margin-top:18px">
+    本报告由规则引擎自动生成，规则来源《汽车出口公司风控体系 V1.0》六本 SOP。机器查核不免除人工审核责任。
+  </p>`;
+}
+
+/* =========================================================
+   5. 交互
+   ========================================================= */
+$("bizType").addEventListener("change", e=>{ visibleScope(e.target.value); });
+$("runBtn").addEventListener("click", runCheck);
+
+$("demoBtn").addEventListener("click", ()=>{
+  const set=(id,val)=>{const el=$(id); if(el) el.value=val;};
+  set("bizType","B"); visibleScope("B");
+  set("market","俄罗斯 / 中亚（EAEU）"); set("customer","Almaty Auto Group（示例）");
+  set("amount","380"); set("qty","24"); set("caseNo","RC-20261204-001");
+  set("srcType","外采"); set("owner","查封"); set("invoice","无票"); set("vin","否");
+  set("insp","66"); set("soh","64"); set("aging","112"); set("deposit","40"); set("supGrade","C");
+  set("newish","是"); set("aftersaleDoc","未附");
+  set("insurance","仅基本险"); set("forwarder","有 NVOCC"); set("soc","62"); set("un","缺失");
+  set("mode","集装箱"); set("incoterm","DDP"); set("carrier","未知"); set("seaRoute","红海航线");
+  set("blType","电放"); set("destAgent","无"); set("insCover","不足 110%"); set("domesticCarrier","无道路运输许可");
+  set("tempPlate","75"); set("lashing","未做"); set("demurrage","未约定"); set("arrivalPdi","未做");
+  set("detention","超过 30 天");
+  set("docs3","否"); set("buyOrder","否"); set("cert","办理中"); set("network","无"); set("pod","缺失");
+  set("term","60"); set("prepay","20"); set("credit","未投保"); set("payPath","第三方个人账户");
+  set("fx","17"); set("creditScore","55");
+  set("declValue","明显低报"); set("route","经中亚转口（吉/哈/亚）"); set("broker","借用他人资质");
+  set("carAge","3.5"); set("drive","左舵（符合目的国）"); set("emission","不确定");
+  set("exclusive","是"); set("exitClause","不含"); set("attain","62"); set("complianceW","15");
+  set("team","空降单人"); set("dualLine","否");
+  toast("示例已载入（故意做成一笔“处处踩线”的业务）");
+});
+
+$("resetBtn").addEventListener("click", ()=>{
+  if(!confirm("清空当前所有输入和查核结果？")) return;
+  document.querySelectorAll(".pane.left input,.pane.left select,.pane.left textarea").forEach(el=>{
+    if(el.tagName==="SELECT") el.selectedIndex=0; else el.value="";
+  });
+  STATE = {findings:[], score:null, verdict:"", ts:null, caseNo:""};
+  $("scoreVal").textContent="--"; $("verdict").textContent="待查核"; $("verdict").className="verdict v-green";
+  $("meta").textContent="尚未运行。填写左侧要素后点击「运行 AI 规则查核」。";
+  $("findings").innerHTML=`<div class="empty"><span class="icon">◎</span>查核结果会显示在这里</div>`;
+  updateSteps(1); updateGate();
+});
+
+$("genPrompt").addEventListener("click", ()=>{
+  if(!STATE.ts){ toast("先运行一次查核"); return; }
+  $("aiPrompt").value = buildPrompt();
+  toast("提示词已生成，复制后粘到任意大模型");
+});
+$("copyPrompt").addEventListener("click", async ()=>{
+  const t = $("aiPrompt").value || buildPrompt();
+  $("aiPrompt").value = t;
+  try { await navigator.clipboard.writeText(t); toast("已复制"); }
+  catch(e){ $("aiPrompt").select(); document.execCommand("copy"); toast("已复制"); }
+});
+
+$("signBtn").addEventListener("click", ()=>{
+  if(!$("reviewer").value.trim()){ toast("请填写审核人"); return; }
+  if(!$("finalDecision").value){ toast("请选择最终结论"); return; }
+  buildReport(); updateSteps(4);
+  toast("报告已生成，可打印或导出");
+  $("report").scrollIntoView({behavior:"smooth"});
+});
+
+$("printBtn").addEventListener("click", ()=>{
+  if(!STATE.ts){ toast("先运行查核"); return; }
+  buildReport(); window.print();
+});
+$("jsonBtn").addEventListener("click", ()=>{
+  if(!STATE.ts){ toast("先运行查核"); return; }
+  const out = {
+    tool:"汽车出口SOP风险控制工作台", version:"1.0",
+    caseNo:STATE.caseNo, ts:STATE.ts, inputs:STATE.data,
+    score:STATE.score, verdict:STATE.verdict, red:STATE.red, amber:STATE.amber,
+    findings:STATE.findings.map(x=>({id:x.id,cat:x.cat,level:x.lvl,ref:x.ref,title:x.title,disp:x.disp,note:x.note})),
+    aiReview:$("aiResult").value,
+    review:{reviewer:$("reviewer").value,date:$("reviewDate").value,decision:$("finalDecision").value,note:$("reviewNote").value}
+  };
+  const blob = new Blob([JSON.stringify(out,null,2)],{type:"application/json;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = STATE.caseNo + ".json"; a.click();
+  toast("JSON 已导出");
+});
+$("csvBtn").addEventListener("click", ()=>{
+  if(!STATE.ts){ toast("先运行查核"); return; }
+  const head = ["编号","环节","等级","条款","问题","风险说明","处置建议","人工处置","备注"];
+  const lines = [head.join(",")].concat(STATE.findings.map(x=>
+    [x.id,x.cat,x.lvl==="red"?"红":"黄",x.ref,x.title,x.d,x.fix,x.disp||"",x.note||""]
+      .map(y=>`"${String(y).replace(/"/g,'""')}"`).join(",")));
+  const blob = new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = STATE.caseNo + "_问题清单.csv"; a.click();
+  toast("CSV 已导出");
+});
+
+$("saveBtn").addEventListener("click", ()=>{
+  const all = JSON.parse(localStorage.getItem("rc_cases")||"[]");
+  const rec = {caseNo: v("caseNo")||("RC-"+Date.now().toString().slice(-8)), ts:new Date().toLocaleString("zh-CN"), data:collect()};
+  all.unshift(rec); localStorage.setItem("rc_cases", JSON.stringify(all.slice(0,20)));
+  toast("草稿已保存到本机");
+});
+$("histBtn").addEventListener("click", ()=>{
+  const all = JSON.parse(localStorage.getItem("rc_cases")||"[]");
+  if(!all.length){ toast("暂无历史记录"); return; }
+  const pick = prompt("输入序号载入（0 最新）：\n" + all.map((r,i)=>`${i}. ${r.caseNo}  ${r.ts}`).join("\n"), "0");
+  const idx = parseInt(pick); if(isNaN(idx)||!all[idx]) return;
+  Object.entries(all[idx].data).forEach(([k,val])=>{ const el=$(k); if(el) el.value=val; });
+  visibleScope(v("bizType")); toast("已载入 " + all[idx].caseNo);
+});
+
+/* init */
+visibleScope("A");
+$("reviewDate").value = today();
+</script>
+</body>
+</html>
