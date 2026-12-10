@@ -498,6 +498,23 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
     <button class="btn btn-ghost btn-sm" id="histBtn">历史记录</button>
   </div>
 
+  <!-- 补充发现 -->
+  <div class="card">
+    <h3><span class="dot"></span>补充发现（规则未覆盖，人工追加）</h3>
+    <div class="body">
+      <div class="grid" style="grid-template-columns:1fr 1.6fr">
+        <div class="field"><label>标题</label><input id="supTitle" placeholder="如：付款条款缺失"></div>
+        <div class="field"><label>说明 / 建议</label><input id="supDetail" placeholder="如：第 2.1 条只写定价机制，无付款条件与收款节点"></div>
+      </div>
+      <div class="bar" style="margin-top:8px">
+        <button class="btn btn-sm" id="supAdd">添加</button>
+        <span class="muted" id="supCount">0 条</span>
+        <span class="muted">这些不进风险得分，但会写进报告并存档</span>
+      </div>
+      <div id="supList"></div>
+    </div>
+  </div>
+
   <!-- 报告（第 5 步，控制台内显示） -->
   <div class="card hide" id="reportCard">
     <h3><span class="dot"></span>报告 · 记录存档</h3>
@@ -1441,6 +1458,34 @@ async function extractOne(rec){
 }
 
 /* =========================================================
+   3.55 补充发现（人工追加）
+   ========================================================= */
+const SUPPLEMENTS = [];   // {title, detail}
+
+function renderSup(){
+  const box = $("supList");
+  if(!box) return;
+  box.innerHTML = SUPPLEMENTS.length ? SUPPLEMENTS.map((s,i)=>`
+    <div class="filerow" style="margin-top:6px">
+      <span class="fname"><b>${s.title}</b>　<span class="muted">${s.detail}</span></span>
+      <button class="btn btn-sm" data-supdel="${i}">删除</button>
+    </div>`).join("") : "";
+  $("supCount").textContent = SUPPLEMENTS.length + " 条";
+  box.querySelectorAll("[data-supdel]").forEach(b=>{
+    b.addEventListener("click", ()=>{ SUPPLEMENTS.splice(+b.dataset.supdel,1); renderSup(); });
+  });
+}
+
+function addSup(){
+  const t = $("supTitle").value.trim(), d = $("supDetail").value.trim();
+  if(!t && !d){ toast("先写点什么"); return; }
+  SUPPLEMENTS.push({ title: t || "补充发现", detail: d });
+  $("supTitle").value = ""; $("supDetail").value = "";
+  renderSup();
+  toast("已添加，会写进报告");
+}
+
+/* =========================================================
    3.6 合同分类 / 确认闸门 / 聊天扫描（v1.4）
    ========================================================= */
 const CONTRACT_TYPES = [
@@ -1765,6 +1810,10 @@ function buildReport(){
     <tr><th>#</th><th>环节</th><th>等级</th><th>问题</th><th>风险说明</th><th>处置建议</th><th>人工处置</th><th>备注</th></tr>
     ${rows || '<tr><td colspan="8">未触发红线</td></tr>'}
   </table>
+  ${SUPPLEMENTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">二·补一、补充发现（${SUPPLEMENTS.length}）</h4>
+  <table class="rep-table"><tr><th>#</th><th>标题</th><th>说明 / 建议</th></tr>
+  ${SUPPLEMENTS.map((x,i)=>`<tr><td>${i+1}</td><td>${x.title}</td><td>${x.detail}</td></tr>`).join("")}
+  </table>` : ""}
   ${CHAT_ALERTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">二·补、聊天风险提醒（${CHAT_ALERTS.length}）</h4>
   <table class="rep-table"><tr><th>类别</th><th>命中词</th><th>环节</th><th>说明</th><th>建议</th><th>来源</th></tr>
   ${CHAT_ALERTS.map(a=>`<tr><td>${a.cls}</td><td>${a.word}</td><td>${a.cat}</td><td>${a.d}</td><td>${a.fix}</td><td>${a.source}</td></tr>`).join("")}
@@ -1891,6 +1940,9 @@ $("demoBtn2").addEventListener("click", ()=>{
   toast("已载入极氪 007 真实合同（6 红 4 黄，得分 0）");
 });
 
+$("supAdd").addEventListener("click", addSup);
+$("supDetail").addEventListener("keydown", e=>{ if(e.key === "Enter") addSup(); });
+
 $("resetBtn").addEventListener("click", ()=>{
   if(!confirm("清空当前所有输入和查核结果？")) return;
   document.querySelectorAll(".pane.left input,.pane.left select,.pane.left textarea").forEach(el=>{
@@ -1937,6 +1989,7 @@ $("jsonBtn").addEventListener("click", ()=>{
     tool:"汽车出口SOP风险控制工作台", version:"1.2",
     caseNo:STATE.caseNo, ts:STATE.ts, inputs:STATE.data,
     score:STATE.score, verdict:STATE.verdict, red:STATE.red, amber:STATE.amber,
+    supplements: SUPPLEMENTS.map(x => ({ title: x.title, detail: x.detail })),
     contracts: CONTRACTS.map(c=>({ name:c.name, type:c.type, typeName:typeName(c.type), sign:c.sign, signScore:signScore(c), confirmed:!!c.confirmed, fields:c.fields })),
     contractSummary: contractSummary(),
     confirmedFields: EXTRACT.filter(e=>e.confirmed).map(e=>e.key),
@@ -1966,7 +2019,7 @@ $("csvBtn").addEventListener("click", ()=>{
 
 $("saveBtn").addEventListener("click", ()=>{
   const all = JSON.parse(localStorage.getItem("rc_cases")||"[]");
-  const rec = {caseNo: v("caseNo")||("RC-"+Date.now().toString().slice(-8)), ts:new Date().toLocaleString("zh-CN"), data:collect()};
+  const rec = {caseNo: v("caseNo")||("RC-"+Date.now().toString().slice(-8)), ts:new Date().toLocaleString("zh-CN"), data:collect(), sup:SUPPLEMENTS.slice()};
   all.unshift(rec); localStorage.setItem("rc_cases", JSON.stringify(all.slice(0,20)));
   toast("草稿已保存到本机");
 });
@@ -1976,6 +2029,7 @@ $("histBtn").addEventListener("click", ()=>{
   const pick = prompt("输入序号载入（0 最新）：\n" + all.map((r,i)=>`${i}. ${r.caseNo}  ${r.ts}`).join("\n"), "0");
   const idx = parseInt(pick); if(isNaN(idx)||!all[idx]) return;
   Object.entries(all[idx].data).forEach(([k,val])=>{ const el=$(k); if(el) el.value=val; });
+  SUPPLEMENTS.length = 0; (all[idx].sup||[]).forEach(x=>SUPPLEMENTS.push(x)); renderSup();
   visibleScope(v("bizType")); toast("已载入 " + all[idx].caseNo);
 });
 
