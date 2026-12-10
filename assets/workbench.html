@@ -153,11 +153,12 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 /* ---------- report ---------- */
 #report{display:none;background:#fff;padding:0}
 @media print{
+  html,body{background:#fff!important}
   body{background:#fff}
-  .topbar,.steps,.pane.left,.noprint{display:none!important}
-  .layout{display:block;padding:0;max-width:none}
-  .pane.right{position:static}
-  #report{display:block;page-break-before:always}
+  .topbar,.steps,.pane.left,.pane.right,.toast,.noprint,#reportCard{display:none!important}
+  .layout{display:none!important}
+  .pane.right{display:none!important}
+  #report{display:block;page-break-before:auto}
   .card{border:none;margin:0}
   @page{size:A4;margin:16mm}
 }
@@ -1798,37 +1799,47 @@ function buildReport(){
       }</table>`
     : `<p class="muted">未做字段抽取。</p>`;
 
+  // 章节动态编号：缺哪节就不占号
+  const CN = ["","一","二","三","四","五","六","七","八","九","十"];
+  const S = {}; let _k = 0;
+  S.concl = ++_k; S.issues = ++_k;
+  if(SUPPLEMENTS.length) S.sup = ++_k;
+  if(CHAT_ALERTS.length) S.chat = ++_k;
+  if(CONTRACTS.length) S.contracts = ++_k;
+  S.attach = ++_k; S.extract = ++_k; S.ai = ++_k; S.review = ++_k;
+
   const repHtml = `
   <div class="rep-h">汽车出口业务风险查核报告</div>
   <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.6</div>
   <table class="rep-table">${metaHtml}</table>
-  <h4 style="margin:14px 0 6px;color:#1F3864">一、查核结论</h4>
+  <h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.concl]}、查核结论</h4>
   <p style="margin:0 0 8px">本次共触发 <b>${STATE.red}</b> 项红灯、<b>${STATE.amber}</b> 项黄灯，风险得分 <b>${STATE.score}</b>，
   机器判定为 <b>${STATE.verdict}</b>。</p>
-  <h4 style="margin:14px 0 6px;color:#1F3864">二、问题清单与处置</h4>
-  <table class="rep-table">
+  <h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.issues]}、问题清单与处置</h4>
+  <table class="rep-table" style="table-layout:fixed">
+    <colgroup><col style="width:4%"><col style="width:6%"><col style="width:5%"><col style="width:19%"><col style="width:27%"><col style="width:21%"><col style="width:9%"><col style="width:9%"></colgroup>
     <tr><th>#</th><th>环节</th><th>等级</th><th>问题</th><th>风险说明</th><th>处置建议</th><th>人工处置</th><th>备注</th></tr>
     ${rows || '<tr><td colspan="8">未触发红线</td></tr>'}
   </table>
-  ${SUPPLEMENTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">二·补一、补充发现（${SUPPLEMENTS.length}）</h4>
+  ${SUPPLEMENTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.sup]}、补充发现（${SUPPLEMENTS.length}）</h4>
   <table class="rep-table"><tr><th>#</th><th>标题</th><th>说明 / 建议</th></tr>
   ${SUPPLEMENTS.map((x,i)=>`<tr><td>${i+1}</td><td>${x.title}</td><td>${x.detail}</td></tr>`).join("")}
   </table>` : ""}
-  ${CHAT_ALERTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">二·补、聊天风险提醒（${CHAT_ALERTS.length}）</h4>
+  ${CHAT_ALERTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.chat]}、聊天风险提醒（${CHAT_ALERTS.length}）</h4>
   <table class="rep-table"><tr><th>类别</th><th>命中词</th><th>环节</th><th>说明</th><th>建议</th><th>来源</th></tr>
   ${CHAT_ALERTS.map(a=>`<tr><td>${a.cls}</td><td>${a.word}</td><td>${a.cat}</td><td>${a.d}</td><td>${a.fix}</td><td>${a.source}</td></tr>`).join("")}
   </table>` : ""}
-  ${CONTRACTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">二·补、合同核对（${CONTRACTS.length} 份）</h4>
+  ${CONTRACTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.contracts]}、合同核对（${CONTRACTS.length} 份）</h4>
   <table class="rep-table"><tr><th>合同</th><th>类型</th><th>签章</th><th>合同分</th><th>已核对</th></tr>
   ${CONTRACTS.map(c=>`<tr><td>${c.name}</td><td>${typeName(c.type)}</td><td>${(SIGN_OPTS.find(o=>o[0]===c.sign)||["","未判定"])[1]}</td><td>${signScore(c)===null?"-":signScore(c)}</td><td>${c.confirmed?"是":"否"}</td></tr>`).join("")}
   </table>` : ""}
-  <h4 style="margin:14px 0 6px;color:#1F3864">三、附件清单（${ATTACH.length}）</h4>
+  <h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.attach]}、附件清单（${ATTACH.length}）</h4>
   ${attRows}
-  <h4 style="margin:14px 0 6px;color:#1F3864">四、字段抽取来源（${EXTRACT.length}）</h4>
+  <h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.extract]}、字段抽取来源（${EXTRACT.length}）</h4>
   ${extRows}
-  <h4 style="margin:14px 0 6px;color:#1F3864">五、AI 复核意见</h4>
+  <h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.ai]}、AI 复核意见</h4>
   <p style="white-space:pre-wrap;font-size:12px">${($("aiResult").value||"（未填写）").replace(/</g,"&lt;")}</p>
-  <h4 style="margin:14px 0 6px;color:#1F3864">六、人工审核</h4>
+  <h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.review]}、人工审核</h4>
   <table class="rep-table">
     <tr><td style="width:110px;background:#F7F9FC;font-weight:600">审核人</td><td>${$("reviewer").value||"-"}</td>
         <td style="width:110px;background:#F7F9FC;font-weight:600">日期</td><td>${$("reviewDate").value||"-"}</td></tr>
