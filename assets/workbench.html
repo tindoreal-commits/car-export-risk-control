@@ -505,7 +505,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
     <div class="body">
       <div class="grid" style="grid-template-columns:1fr 1.6fr">
         <div class="field"><label>标题</label><input id="supTitle" placeholder="如：付款条款缺失"></div>
-        <div class="field"><label>说明 / 建议</label><input id="supDetail" placeholder="如：第 2.1 条只写定价机制，无付款条件与收款节点"></div>
+        <div class="field" style="grid-column:1/-1"><label>说明 / 建议（可多行，Ctrl+Enter 提交）</label><textarea id="supDetail" rows="3" placeholder="写清楚事实、依据与建议，例如：&#10;第 2.1 条写的是“买方给销售建议、双方一致后按约定价格出售”，属定价机制而非付款条件。&#10;全文无 T/T 或 L/C、无比例、无收款节点，建议补签付款条款。"></textarea></div>
       </div>
       <div class="bar" style="margin-top:8px">
         <button class="btn btn-sm" id="supAdd">添加</button>
@@ -1466,9 +1466,13 @@ const SUPPLEMENTS = [];   // {title, detail}
 function renderSup(){
   const box = $("supList");
   if(!box) return;
+  const esc = x => String(x||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   box.innerHTML = SUPPLEMENTS.length ? SUPPLEMENTS.map((s,i)=>`
-    <div class="filerow" style="margin-top:6px">
-      <span class="fname"><b>${s.title}</b>　<span class="muted">${s.detail}</span></span>
+    <div class="filerow" style="margin-top:6px;align-items:flex-start">
+      <div style="flex:1;min-width:0">
+        <div><b>${esc(s.title)}</b></div>
+        <div class="muted" style="white-space:pre-wrap;line-height:1.55">${esc(s.detail)}</div>
+      </div>
       <button class="btn btn-sm" data-supdel="${i}">删除</button>
     </div>`).join("") : "";
   $("supCount").textContent = SUPPLEMENTS.length + " 条";
@@ -1823,7 +1827,7 @@ function buildReport(){
   </table>
   ${SUPPLEMENTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.sup]}、补充发现（${SUPPLEMENTS.length}）</h4>
   <table class="rep-table"><tr><th>#</th><th>标题</th><th>说明 / 建议</th></tr>
-  ${SUPPLEMENTS.map((x,i)=>`<tr><td>${i+1}</td><td>${x.title}</td><td>${x.detail}</td></tr>`).join("")}
+  ${SUPPLEMENTS.map((x,i)=>`<tr><td>${i+1}</td><td>${String(x.title||"").replace(/</g,"&lt;")}</td><td style="white-space:pre-wrap">${String(x.detail||"").replace(/</g,"&lt;")}</td></tr>`).join("")}
   </table>` : ""}
   ${CHAT_ALERTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.chat]}、聊天风险提醒（${CHAT_ALERTS.length}）</h4>
   <table class="rep-table"><tr><th>类别</th><th>命中词</th><th>环节</th><th>说明</th><th>建议</th><th>来源</th></tr>
@@ -1952,7 +1956,7 @@ $("demoBtn2").addEventListener("click", ()=>{
 });
 
 $("supAdd").addEventListener("click", addSup);
-$("supDetail").addEventListener("keydown", e=>{ if(e.key === "Enter") addSup(); });
+$("supDetail").addEventListener("keydown", e=>{ if(e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); addSup(); } });
 
 $("resetBtn").addEventListener("click", ()=>{
   if(!confirm("清空当前所有输入和查核结果？")) return;
