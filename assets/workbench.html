@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>汽车出口 SOP 风险控制工作台 V1.5</title>
+<title>汽车出口 SOP 风险控制工作台 V1.6</title>
 <style>
 :root{
   --navy:#1F3864; --blue:#2E5C8A; --line:#DDE3EC; --bg:#F4F6F9;
@@ -173,7 +173,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
 <div class="topbar">
   <h1>汽车出口 SOP 风险控制工作台</h1>
-  <span class="ver">V1.5</span>
+  <span class="ver">V1.6</span>
   <span class="spacer"></span>
   <span class="tag">甄别录入 → 修正确认 → AI 查核 → 人工核验 → 存档</span>
 </div>
@@ -495,6 +495,20 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
     <span style="flex:1"></span>
     <button class="btn btn-ghost btn-sm" id="saveBtn">保存草稿</button>
     <button class="btn btn-ghost btn-sm" id="histBtn">历史记录</button>
+  </div>
+
+  <!-- 报告（第 5 步，控制台内显示） -->
+  <div class="card hide" id="reportCard">
+    <h3><span class="dot"></span>报告 · 记录存档</h3>
+    <div class="body">
+      <div id="reportView"></div>
+      <div class="bar noprint" style="margin-top:14px">
+        <button class="btn btn-primary" id="printBtn2">打印 / 存 PDF</button>
+        <button class="btn" id="jsonBtn2">导出 JSON</button>
+        <button class="btn" id="csvBtn2">导出 CSV</button>
+        <span class="muted">报告由当前案子的合同、字段与规则结果实时生成；导出的是这一页。</span>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -1738,9 +1752,9 @@ function buildReport(){
       }</table>`
     : `<p class="muted">未做字段抽取。</p>`;
 
-  $("report").innerHTML = `
+  const repHtml = `
   <div class="rep-h">汽车出口业务风险查核报告</div>
-  <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.5</div>
+  <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.6</div>
   <table class="rep-table">${metaHtml}</table>
   <h4 style="margin:14px 0 6px;color:#1F3864">一、查核结论</h4>
   <p style="margin:0 0 8px">本次共触发 <b>${STATE.red}</b> 项红灯、<b>${STATE.amber}</b> 项黄灯，风险得分 <b>${STATE.score}</b>，
@@ -1775,6 +1789,11 @@ function buildReport(){
   <p style="font-size:10.5px;color:#6B7280;margin-top:18px">
     本报告由规则引擎自动生成，规则来源《汽车出口公司风控体系 V1.0》六本 SOP。机器查核不免除人工审核责任。
   </p>`;
+
+  // 一份报告，两个落点：屏幕内（#reportView）与打印（#report）
+  $("report").innerHTML = repHtml;
+  const rv = $("reportView"); if(rv) rv.innerHTML = repHtml;
+  const rc = $("reportCard"); if(rc){ rc.classList.remove("hide"); }
 }
 
 /* =========================================================
@@ -1835,8 +1854,12 @@ $("signBtn").addEventListener("click", ()=>{
   if(!$("finalDecision").value){ toast("请选择最终结论"); return; }
   buildReport(); updateSteps(5);
   toast("报告已生成，可打印或导出");
-  $("report").scrollIntoView({behavior:"smooth"});
+  const rc=$("reportCard"); if(rc) rc.scrollIntoView({behavior:"smooth"});
 });
+
+$("printBtn2").addEventListener("click", () => $("printBtn").click());
+$("jsonBtn2").addEventListener("click", () => $("jsonBtn").click());
+$("csvBtn2").addEventListener("click", () => $("csvBtn").click());
 
 $("printBtn").addEventListener("click", ()=>{
   if(!STATE.ts){ toast("先运行查核"); return; }
