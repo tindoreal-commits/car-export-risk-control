@@ -259,6 +259,8 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
         <div class="bar" style="margin-top:10px">
           <button class="btn btn-sm" id="extractAllBtn">全部解析</button>
           <button class="btn btn-sm" id="applyHighBtn">应用全部高置信</button>
+          <button class="btn btn-sm" id="importBtn" title="把 AI 读出的字段一键填进来">导入 JSON</button>
+          <input type="file" id="importInput" accept=".json,application/json" style="display:none">
           <span class="muted" id="extractHint">尚未解析。合同 PDF / DOCX 可自动抽字段；图片需 OCR。</span>
         </div>
 
@@ -902,7 +904,6 @@ function collect(){
 }
 
 function runCheck(){
-  if(EXTRACT.length && !CONFIRMED){ toast("请先在第 2 步确认字段，再进入查核"); return; }
   const type = v("bizType");
   const f = [];
   RULES.forEach(r=>{
@@ -1309,9 +1310,10 @@ function runExtract(text, source){
       snippet: uniq[0].snip, source, conflict: uniq.length > 1, applied: false
     });
   }
+  const autoN = autoApplyExtract();
   renderExtract();
   addContract(text, source);
-  $("extractHint").textContent = `已从「${source}」抽到 ${EXTRACT.length - before} 个候选字段，逐条确认后点「应用」。`;
+  $("extractHint").textContent = `已从「${source}」抽到 ${EXTRACT.length - before} 个字段，其中 ${autoN} 个高置信项已自动填入；标黄或低置信的需要你确认。`;
 }
 
 function renderExtract(){
@@ -1363,26 +1365,37 @@ function renderExtract(){
   });
 }
 
-function applyExtract(i){
+function applyExtract(i, silent){
   const e = EXTRACT[i];
-  if(!e) return;
-  if(!e.target){ toast("这条只做参考，需要时手工填"); return; }
+  if(!e) return false;
+  if(!e.target){ if(!silent) toast("这条只做参考，需要时手工填"); return false; }
   const el = document.getElementById(e.target);
-  if(!el){ toast("表单里没有对应字段：" + e.label); return; }
-  if(e.conflict){ toast("这条有多个候选值，请手工确认后直接填"); return; }
+  if(!el){ if(!silent) toast("表单里没有对应字段：" + e.label); return false; }
+  if(e.conflict){ if(!silent) toast("这条有多个候选值，请手工确认后直接填"); return false; }
   if(el.tagName === "SELECT"){
     const opt = [...el.options].find(o => o.text === e.value || o.value === e.value);
-    if(!opt){ toast(`「${e.value}」不在下拉选项里，请手工选`); return; }
+    if(!opt){ if(!silent) toast(`「${e.value}」不在下拉选项里，请手工选`); return false; }
     el.value = opt.value || opt.text;
   } else {
     el.value = e.value;
   }
   e.applied = true;
-  el.classList.add("flash");
-  setTimeout(() => el.classList.remove("flash"), 2000);
-  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  if(!silent){
+    el.classList.add("flash");
+    setTimeout(() => el.classList.remove("flash"), 2000);
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    renderExtract();
+    toast("已填入：" + e.label);
+  }
+  return true;
+}
+
+// 一次把“高置信且无冲突”的字段全填进去，不用逐条点
+function autoApplyExtract(){
+  let n = 0;
+  EXTRACT.forEach((e,i) => { if(e.conf === "high" && !e.conflict && !e.applied) { if(applyExtract(i, true)) n++; } });
   renderExtract();
-  toast("已填入：" + e.label);
+  return n;
 }
 
 async function extractOne(rec){
@@ -1396,7 +1409,7 @@ async function extractOne(rec){
       text = await pdfText(rec.blob);
       if(!text || text.replace(/\s/g,"").length < 20){
         rec.status = "无文本层（扫描件）"; renderFiles();
-        toast("这份 PDF 是扫描件，抽不出文字——用 OCR 或把关键段落粘进来");
+        toast("扫描件在浏览器里读不准。把这份文件发给我（或任意多模态模型），按字段输出 JSON，再点「导入 JSON」——一次填完。");
         return;
       }
     } else {
@@ -1928,6 +1941,47 @@ $("copyPrompt").addEventListener("click", async ()=>{
   $("aiPrompt").value = t;
   try { await navigator.clipboard.writeText(t); toast("已复制"); }
   catch(e){ $("aiPrompt").select(); document.execCommand("copy"); toast("已复制"); }
+});
+
+/* ---- 导入 JSON：AI 读完后一键填表 ---- */
+function fillFromObject(o){
+  let n = 0;
+  Object.entries(o || {}).forEach(([k, val]) => {
+    const el = document.getElementById(k);
+    if(!el || val === null || val === undefined) return;
+    const v = String(val);
+    if(el.tagName === "SELECT"){
+      const opt = [...el.options].find(x => x.text === v || x.value === v);
+      if(opt){ el.value = opt.value || opt.text; n++; }
+    } else { el.value = v; n++; }
+  });
+  return n;
+}
+
+$("importBtn").addEventListener("click", () => $("importInput").click());
+$("importInput").addEventListener("change", async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const j = JSON.parse(await f.text());
+    const payload = j.inputs || j;
+    const n = fillFromObject(payload);
+    if(Array.isArray(j.contracts) && j.contracts.length){
+      CONTRACTS.length = 0;
+      j.contracts.forEach(c => CONTRACTS.push(Object.assign({ confirmed:true, sign:"", fields:{} }, c)));
+      renderContracts();
+    }
+    if(Array.isArray(j.supplements)){
+      SUPPLEMENTS.length = 0;
+      j.supplements.forEach(x => SUPPLEMENTS.push(x));
+      renderSup();
+    }
+    if(payload.bizType) visibleScope(payload.bizType);
+    toast(`已导入 ${n} 个字段${j.contracts ? `、${j.contracts.length} 份合同` : ""}${j.supplements ? `、${j.supplements.length} 条补充发现` : ""}`);
+    updateSteps(1);
+  }catch(err){
+    toast("JSON 解析失败：" + err.message);
+  }
+  e.target.value = "";
 });
 
 $("signBtn").addEventListener("click", ()=>{
