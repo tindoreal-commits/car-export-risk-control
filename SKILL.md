@@ -21,7 +21,7 @@ description: Use when reviewing a vehicle export deal (new or used cars, parts, 
 
 **不适用**：合同起草与法律意见、税务筹划、投资判断。这些交律师、税务师、投决会。
 
-## 五步工作流
+## 三步工作流
 
 0. **收附件（有就做）**。用户给了合同、登记证、检测报告、报关单的 PDF/DOCX/图片，先按下面的顺序取字段：
    - 文本型文件（TXT/DOCX/文字层 PDF）→ 直接读正文；
@@ -34,7 +34,7 @@ description: Use when reviewing a vehicle export deal (new or used cars, parts, 
    - 打开 `assets/workbench.html`（双击即可，离线），录入后点「运行 AI 规则查核」；
    - 或按 `references/rules.md` 逐条人工比对，规则编号必须写进结论。
 4. **出结论**。按 `references/report-format.md` 输出：红/黄清单 + 风险得分 + 建议，每条带规则编号与出处。
-5. **交人签字**。红灯未处置完不得给"可做"结论；结论只能是 放行 / 带条件放行 / 缓做 / 禁行。
+5. **给结论与建议**。红灯列清楚、每条附处置建议；是否放行由人决定，工具不代签。
 
 ## 必填字段（缺一项就标"未提供"）
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>汽车出口 SOP 风险控制工作台 V1.6</title>
+<title>汽车出口 SOP 风险控制工作台 V1.7</title>
 <style>
 :root{
   --navy:#1F3864; --blue:#2E5C8A; --line:#DDE3EC; --bg:#F4F6F9;
@@ -174,17 +174,15 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
 <div class="topbar">
   <h1>汽车出口 SOP 风险控制工作台</h1>
-  <span class="ver">V1.6</span>
+  <span class="ver">V1.7</span>
   <span class="spacer"></span>
-  <span class="tag">甄别录入 → 修正确认 → AI 查核 → 人工核验 → 存档</span>
+  <span class="tag">录入 → 查核 → 报告</span>
 </div>
 
 <div class="steps">
-  <div class="step on" id="s1"><span class="num">1</span>信息甄别与录入</div>
-  <div class="step" id="s2"><span class="num">2</span>信息修正与确认</div>
-  <div class="step" id="s3"><span class="num">3</span>AI 规则查核</div>
-  <div class="step" id="s4"><span class="num">4</span>人工核验</div>
-  <div class="step" id="s5"><span class="num">5</span>记录存档</div>
+  <div class="step on" id="s1"><span class="num">1</span>信息录入</div>
+  <div class="step" id="s2"><span class="num">2</span>风险查核</div>
+  <div class="step" id="s3"><span class="num">3</span>风险报告</div>
 </div>
 
 <div class="layout">
@@ -550,7 +548,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
   </div>
 
   <div class="card noprint">
-    <h3><span class="dot"></span>AI 复核（第二步：把机器没看懂的交给大模型）</h3>
+    <h3><span class="dot"></span>AI 复核（可选：把机器没看懂的交给大模型）</h3>
     <div class="body">
       <p style="margin:0 0 8px;font-size:11.5px;color:var(--muted)">
         规则引擎只能查“写得死的条款”。案情里的模糊地带，复制下面这段提示词，粘到任意大模型里做二次纠错，再把结论贴回来。
@@ -568,35 +566,20 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
   </div>
 
   <div class="card">
-    <h3><span class="dot"></span>人工审核（第三步）</h3>
+    <h3><span class="dot"></span>生成报告（第三步）</h3>
     <div class="body">
-      <div class="gate no" id="gate">红灯项尚未全部处置，暂不可签字。</div>
-      <div class="grid" style="margin-top:10px">
-        <div class="field"><label>审核人</label><input id="reviewer" placeholder="姓名 / 岗位"></div>
-        <div class="field"><label>审核日期</label><input id="reviewDate" type="date"></div>
-      </div>
-      <div class="field" style="margin-top:10px">
-        <label>最终结论</label>
-        <select id="finalDecision">
-          <option value="">请选择</option>
-          <option>放行</option>
-          <option>带条件放行（限期整改）</option>
-          <option>暂缓（补资料后重审）</option>
-          <option>禁行</option>
-        </select>
-      </div>
-      <div class="field" style="margin-top:10px">
-        <label>审核意见</label>
-        <textarea id="reviewNote" rows="3" placeholder="写清楚：放行理由、条件、整改期限、责任人"></textarea>
-      </div>
-      <div class="bar">
-        <button class="btn btn-primary" id="signBtn" disabled>完成审核并生成报告</button>
+      <p style="margin:0 0 10px;font-size:11.5px;color:var(--muted)">
+        查核完直接出报告：风险清单 + 处置建议 + 合同核对 + 补充发现。不需要逐条处置，也不需要签字。
+      </p>
+      <div class="field"><label>报告人（可选）</label><input id="reviewer" placeholder="姓名 / 岗位，可留空"></div>
+      <div class="bar" style="margin-top:10px">
+        <button class="btn btn-primary" id="signBtn">生成风险报告</button>
       </div>
     </div>
   </div>
 
   <div class="card">
-    <h3><span class="dot"></span>归档（第四步）</h3>
+    <h3><span class="dot"></span>导出</h3>
     <div class="body">
       <div class="bar" style="margin-top:0">
         <button class="btn" id="printBtn">打印 / 存 PDF</button>
@@ -947,7 +930,7 @@ function runCheck(){
   $("meta").innerHTML = `业务类型：${$("bizType").selectedOptions[0].text}　｜　红灯 <b style="color:#C00000">${red}</b> 项　黄灯 <b style="color:#9C6500">${amber}</b> 项　｜　${STATE.ts}`;
 
   renderFindings();
-  updateSteps(3);
+  updateSteps(2);
   updateGate();
   toast(`查核完成：${red} 红 / ${amber} 黄`);
 }
@@ -967,23 +950,9 @@ function renderFindings(){
       <div class="t"><span>${x.title}</span><span class="ref">${x.cat}｜${tag}｜${x.ref}</span></div>
       <div class="d">${x.d}</div>
       <div class="fix">处置建议：${x.fix}</div>
-      <div class="rv">
-        <select class="rvSel">
-          <option value="">处置…</option>
-          <option>已整改</option><option>已升级审批</option><option>驳回（附理由）</option><option>接受风险（需上级签批）</option>
-        </select>
-        <input class="rvNote" placeholder="备注：谁在何时怎么处理">
-      </div>
     </div>`;
   }).join("");
 
-  box.querySelectorAll(".rvSel").forEach(sel=>{
-    sel.addEventListener("change", e=>{
-      const idx = +e.target.closest(".finding").dataset.idx;
-      STATE.findings[idx].disp = e.target.value;
-      updateGate();
-    });
-  });
   box.querySelectorAll(".rvNote").forEach(inp=>{
     inp.addEventListener("input", e=>{
       const idx = +e.target.closest(".finding").dataset.idx;
@@ -993,23 +962,11 @@ function renderFindings(){
 }
 
 function updateGate(){
-  const reds = STATE.findings.filter(x=>x.lvl==="red");
-  const undone = reds.filter(x=>!x.disp).length;
-  const gate = $("gate"), btn = $("signBtn");
-  if(!STATE.ts){ gate.className="gate no"; gate.textContent="尚未查核。"; btn.disabled=true; return; }
-  if(undone>0){
-    gate.className="gate no";
-    gate.textContent=`还有 ${undone} 个红灯项未处置，不可签字放行。`;
-    btn.disabled=true;
-  } else {
-    gate.className="gate ok";
-    gate.textContent= reds.length ? `全部 ${reds.length} 个红灯项已处置，可提交审核。` : "无红灯项，可直接提交审核。";
-    btn.disabled=false;
-  }
+  const b = $("signBtn"); if(b) b.disabled = false;
 }
 
 function updateSteps(k){
-  ["s1","s2","s3","s4","s5"].forEach((id,i)=>{
+  ["s1","s2","s3"].forEach((id,i)=>{
     const el=$(id); if(!el) return;
     el.classList.remove("on","done");
     if(i+1<k) el.classList.add("done");
@@ -1776,8 +1733,7 @@ function buildReport(){
   const d = STATE.data;
   const rows = STATE.findings.map((x,i)=>`<tr>
     <td>${i+1}</td><td>${x.cat}</td><td>${x.lvl==="red"?"红":"黄"}</td>
-    <td>${x.title}</td><td>${x.d}</td><td>${x.fix}</td>
-    <td>${x.disp||"未处置"}</td><td>${x.note||""}</td></tr>`).join("");
+    <td>${x.title}</td><td>${x.d}</td><td>${x.fix}</td></tr>`).join("");
   const meta = [
     ["业务类型",$("bizType").selectedOptions[0].text],["目的国",d.market],
     ["客户/经销商",d.customer||"-"],["合同金额",(d.amount||"-")+" 万元"],
@@ -1810,20 +1766,20 @@ function buildReport(){
   if(SUPPLEMENTS.length) S.sup = ++_k;
   if(CHAT_ALERTS.length) S.chat = ++_k;
   if(CONTRACTS.length) S.contracts = ++_k;
-  S.attach = ++_k; S.extract = ++_k; S.ai = ++_k; S.review = ++_k;
+  S.attach = ++_k; S.extract = ++_k; S.ai = ++_k;
 
   const repHtml = `
   <div class="rep-h">汽车出口业务风险查核报告</div>
-  <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.6</div>
+  <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.7</div>
   <table class="rep-table">${metaHtml}</table>
   <h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.concl]}、查核结论</h4>
   <p style="margin:0 0 8px">本次共触发 <b>${STATE.red}</b> 项红灯、<b>${STATE.amber}</b> 项黄灯，风险得分 <b>${STATE.score}</b>，
   机器判定为 <b>${STATE.verdict}</b>。</p>
   <h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.issues]}、问题清单与处置</h4>
   <table class="rep-table" style="table-layout:fixed">
-    <colgroup><col style="width:4%"><col style="width:6%"><col style="width:5%"><col style="width:19%"><col style="width:27%"><col style="width:21%"><col style="width:9%"><col style="width:9%"></colgroup>
-    <tr><th>#</th><th>环节</th><th>等级</th><th>问题</th><th>风险说明</th><th>处置建议</th><th>人工处置</th><th>备注</th></tr>
-    ${rows || '<tr><td colspan="8">未触发红线</td></tr>'}
+    <colgroup><col style="width:4%"><col style="width:7%"><col style="width:6%"><col style="width:23%"><col style="width:34%"><col style="width:26%"></colgroup>
+    <tr><th>#</th><th>环节</th><th>等级</th><th>问题</th><th>风险说明</th><th>处置建议</th></tr>
+    ${rows || '<tr><td colspan="6">未触发红线</td></tr>'}
   </table>
   ${SUPPLEMENTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.sup]}、补充发现（${SUPPLEMENTS.length}）</h4>
   <table class="rep-table"><tr><th>#</th><th>标题</th><th>说明 / 建议</th></tr>
@@ -1843,14 +1799,6 @@ function buildReport(){
   ${extRows}
   <h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.ai]}、AI 复核意见</h4>
   <p style="white-space:pre-wrap;font-size:12px">${($("aiResult").value||"（未填写）").replace(/</g,"&lt;")}</p>
-  <h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.review]}、人工审核</h4>
-  <table class="rep-table">
-    <tr><td style="width:110px;background:#F7F9FC;font-weight:600">审核人</td><td>${$("reviewer").value||"-"}</td>
-        <td style="width:110px;background:#F7F9FC;font-weight:600">日期</td><td>${$("reviewDate").value||"-"}</td></tr>
-    <tr><td style="background:#F7F9FC;font-weight:600">最终结论</td><td>${$("finalDecision").value||"-"}</td>
-        <td style="background:#F7F9FC;font-weight:600">签字</td><td></td></tr>
-    <tr><td style="background:#F7F9FC;font-weight:600">审核意见</td><td colspan="3">${($("reviewNote").value||"-").replace(/</g,"&lt;")}</td></tr>
-  </table>
   <p style="font-size:10.5px;color:#6B7280;margin-top:18px">
     本报告由规则引擎自动生成，规则来源《汽车出口公司风控体系 V1.0》六本 SOP。机器查核不免除人工审核责任。
   </p>`;
@@ -1983,11 +1931,11 @@ $("copyPrompt").addEventListener("click", async ()=>{
 });
 
 $("signBtn").addEventListener("click", ()=>{
-  if(!$("reviewer").value.trim()){ toast("请填写审核人"); return; }
-  if(!$("finalDecision").value){ toast("请选择最终结论"); return; }
-  buildReport(); updateSteps(5);
+  if(!STATE.ts){ toast("先运行一次查核"); return; }
+  buildReport();
+  updateSteps(3);
   toast("报告已生成，可打印或导出");
-  const rc=$("reportCard"); if(rc) rc.scrollIntoView({behavior:"smooth"});
+  const rc = $("reportCard"); if(rc) rc.scrollIntoView({behavior:"smooth"});
 });
 
 $("printBtn2").addEventListener("click", () => $("printBtn").click());
@@ -2013,7 +1961,7 @@ $("jsonBtn").addEventListener("click", ()=>{
     chatAlerts: CHAT_ALERTS.map(a => ({ cls:a.cls, word:a.word, category:a.cat, level:a.lvl, source:a.source })),
     findings:STATE.findings.map(x=>({id:x.id,cat:x.cat,level:x.lvl,ref:x.ref,title:x.title,disp:x.disp,note:x.note})),
     aiReview:$("aiResult").value,
-    review:{reviewer:$("reviewer").value,date:$("reviewDate").value,decision:$("finalDecision").value,note:$("reviewNote").value}
+
   };
   const blob = new Blob([JSON.stringify(out,null,2)],{type:"application/json;charset=utf-8"});
   const a = document.createElement("a");
@@ -2022,9 +1970,9 @@ $("jsonBtn").addEventListener("click", ()=>{
 });
 $("csvBtn").addEventListener("click", ()=>{
   if(!STATE.ts){ toast("先运行查核"); return; }
-  const head = ["编号","环节","等级","条款","问题","风险说明","处置建议","人工处置","备注"];
+  const head = ["编号","环节","等级","条款","问题","风险说明","处置建议"];
   const lines = [head.join(",")].concat(STATE.findings.map(x=>
-    [x.id,x.cat,x.lvl==="red"?"红":"黄",x.ref,x.title,x.d,x.fix,x.disp||"",x.note||""]
+    [x.id,x.cat,x.lvl==="red"?"红":"黄",x.ref,x.title,x.d,x.fix]
       .map(y=>`"${String(y).replace(/"/g,'""')}"`).join(",")));
   const blob = new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
   const a = document.createElement("a");
@@ -2187,7 +2135,6 @@ storeAll().then(rows => {
 });
 renderFiles();
 visibleScope("A");
-$("reviewDate").value = today();
 </script>
 </body>
 </html>
