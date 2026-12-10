@@ -490,7 +490,8 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
   <div class="bar">
     <button class="btn btn-primary" id="runBtn">运行 AI 规则查核</button>
-    <button class="btn" id="demoBtn">载入示例</button>
+    <button class="btn" id="demoBtn" title="处处踩线的假单">示例：踩线单</button>
+    <button class="btn" id="demoBtn2" title="真实的极氪 007 外贸合同">示例：极氪 007</button>
     <button class="btn" id="resetBtn">清空</button>
     <span style="flex:1"></span>
     <button class="btn btn-ghost btn-sm" id="saveBtn">保存草稿</button>
@@ -1823,6 +1824,71 @@ $("demoBtn").addEventListener("click", ()=>{
   set("exclusive","是"); set("exitClause","不含"); set("attain","62"); set("complianceW","15");
   set("team","空降单人"); set("dualLine","否");
   toast("示例已载入（故意做成一笔“处处踩线”的业务）");
+});
+
+/* 示例二：真实的极氪 007 外销合同（JWCRU20240731-1） */
+$("demoBtn2").addEventListener("click", ()=>{
+  const set=(id,val)=>{const el=$(id); if(el) el.value=val;};
+  set("bizType","B"); visibleScope("B");
+  set("market","俄罗斯 / 中亚（EAEU）");
+  set("customer","Большанина Кристина Валерьевна（自然人）");
+  set("amount","25.4"); set("qty","1");
+  set("caseNo","RC-JWCRU20240731");
+  set("vinCode","L6T79NEE8RN025011"); set("contractNo","JWCRU20240731-1"); set("signDate","2024-07-31");
+
+  set("srcType","外采"); set("owner","待核实"); set("invoice","待补"); set("vin","是");
+  set("insp",""); set("soh",""); set("aging",""); set("deposit",""); set("supGrade","A");
+  set("newish","否"); set("aftersaleDoc","不适用"); set("regNo","");
+
+  set("mode","公路口岸"); set("incoterm","CIP"); set("carrier","未知");
+  set("seaRoute","直航目的港"); set("blType","正本提单"); set("destAgent","无");
+  set("insurance","仅基本险"); set("insCover","不足 110%"); set("forwarder","有 NVOCC");
+  set("domesticCarrier","有道路运输许可"); set("tempPlate",""); set("lashing","符合船司标准");
+  set("demurrage","已约定分担"); set("soc",""); set("un","不适用");
+  set("arrivalPdi","未做"); set("detention","7 天以内");
+
+  set("docs3","是"); set("buyOrder","否"); set("cert","未取得"); set("network","无"); set("pod","缺失");
+  set("licenseNo",""); set("declarationNo","");
+
+  set("term","0"); set("prepay","0"); set("credit","未投保"); set("payPath","公司对公账户");
+  set("fx",""); set("creditScore","");
+
+  set("declValue","与市场价相符"); set("route","直航目的国"); set("broker","白名单报关行");
+  set("carAge",""); set("drive","左舵（符合目的国）"); set("emission","符合目的国");
+
+  set("exclusive","否"); set("exitClause","不适用"); set("attain",""); set("complianceW","30");
+  set("team","派驻一号位 + 属地业务总（双核）"); set("dualLine","是");
+
+  // 合同档案 + 抽取记录，让报告里能出现“合同核对”和“抽取来源”
+  CONTRACTS.length = 0;
+  CONTRACTS.push({
+    id:"k-zeekr", name:"1-极氪007-025011-销售合同&PI.pdf", text:"", type:"export",
+    sure:true, score:10, gap:9, sign:"seal", confirmed:true,
+    fields:{
+      amount:"USD 35,326", unitPrice:"35,326", signDate:"2024-07-31",
+      delivery:"60 个工作日内", incoterm:"CIP", loadPort:"霍尔果斯", destPort:"莫斯科",
+      prepay:"未约定（按 0% 计）", term:"未约定", payMethod:"未约定",
+      arbitration:"CIETAC 西南分会（适用中国法）", amountWords:"—"
+    }
+  });
+  renderContracts();
+
+  EXTRACT.length = 0;
+  [
+    ["contractNo","合同编号","JWCRU20240731-1","high","已应用"],
+    ["amount","合同金额（万元）","25.4","mid","已应用"],
+    ["incoterm","贸易术语","CIP","high","已应用"],
+    ["prepay","预付比例（%）","0","high","已应用"],
+    ["term","账期（天）","0","high","已应用"],
+    ["vinCode","VIN 车架号","L6T79NEE8RN025011","high","已应用"]
+  ].forEach(([key,label,value,conf,st])=>{
+    EXTRACT.push({ key, label, target:key, conf, value, raw:[value], snippet:"（示例数据）",
+      source:"1-极氪007-025011-销售合同&PI.pdf", conflict:false, applied:true, confirmed:true });
+  });
+  renderExtract();
+  CONFIRMED = true;
+
+  toast("已载入极氪 007 真实合同（6 红 4 黄，得分 0）");
 });
 
 $("resetBtn").addEventListener("click", ()=>{
