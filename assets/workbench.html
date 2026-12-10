@@ -257,11 +257,11 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
         <div id="typeFields"></div>
 
         <div class="bar" style="margin-top:10px">
-          <button class="btn btn-sm" id="extractAllBtn">全部解析</button>
+          <button class="btn btn-sm btn-primary" id="importBtn" title="AI 读完后输出的 JSON，一键填表">导入 JSON（推荐）</button>
+          <button class="btn btn-sm" id="extractAllBtn">解析文件</button>
           <button class="btn btn-sm" id="applyHighBtn">应用全部高置信</button>
-          <button class="btn btn-sm" id="importBtn" title="把 AI 读出的字段一键填进来">导入 JSON</button>
           <input type="file" id="importInput" accept=".json,application/json" style="display:none">
-          <span class="muted" id="extractHint">尚未解析。合同 PDF / DOCX 可自动抽字段；图片需 OCR。</span>
+          <span class="muted" id="extractHint">首选「导入 JSON」；文本型 PDF/DOCX 才用「解析文件」，扫描件解析不准。</span>
         </div>
 
         <div id="extractPanel"></div>
@@ -904,6 +904,20 @@ function collect(){
 }
 
 function runCheck(){
+  // 关键字段为空时不要假装“放行”
+  const lack = [];
+  if(!v("amount")) lack.push("合同金额");
+  if(!v("qty")) lack.push("台数");
+  if(lack.length){
+    STATE = { findings: [], score: null, verdict: "", ts: null, caseNo: v("caseNo") };
+    $("scoreVal").textContent = "—";
+    $("verdict").textContent = "数据不足";
+    $("verdict").className = "verdict v-amber";
+    $("meta").innerHTML = `缺少：<b>${lack.join("、")}</b>。补上这两项（或直接导入 JSON），规则才有得判。`;
+    $("findings").innerHTML = `<div class="empty"><span class="icon">!</span>数据不足，无法评估风险。<br>空表单不等于没风险。</div>`;
+    toast("先填金额和台数，或导入 JSON");
+    return;
+  }
   const type = v("bizType");
   const f = [];
   RULES.forEach(r=>{
@@ -1236,7 +1250,7 @@ const FIELD_DEFS = [
   { key:"market", label:"目的国 / 市场", target:"market", conf:"mid",
     find: t => { const hit = MARKETS.filter(([,re]) => re.test(t)).map(([name]) => name); return [...new Set(hit)]; } },
   { key:"customer", label:"客户 / 经销商", target:"customer", conf:"mid",
-    re: /(?:买方|客户|Buyer|需方|乙方|进口方)(?:（[^）]*）)?[：:\s]*([^\n，,。;；]{2,30})/gi },
+    re: /(?:买方|客户|Buyer|需方|乙方|进口方)(?:（[^）]*）)?[：:\s]*([^\s，,。;；]{2,20})/gi },
   { key:"licenseNo", label:"出口许可证号", target:"licenseNo", conf:"mid",
     re: /(?:出口许可证(?:号|编号)?|许可证号)[：:\s]*([0-9A-Z\-]{6,25})/gi },
   { key:"declarationNo", label:"报关单号", target:"declarationNo", conf:"mid",
@@ -1296,7 +1310,12 @@ function runExtract(text, source){
       }
     }
     const uniq = [];
-    vals.forEach(x => { if(!uniq.some(y => y.v === x.v)) uniq.push(x); });
+    vals.forEach(x => {
+      const vv = String(x.v).trim();
+      if(vv.length < 1 || vv.length > 40) return;
+      if(/\s{6,}/.test(vv)) return;
+      if(!uniq.some(y => y.v === vv)) uniq.push({ v: vv, snip: x.snip });
+    });
     if(!uniq.length) continue;
     const valStr = uniq.map(x => x.v).join(" / ");
     const exist = EXTRACT.find(e => e.key === def.key && e.value === valStr);
@@ -1337,11 +1356,7 @@ function renderExtract(){
   const done = EXTRACT.filter(e => e.confirmed).length;
   box.innerHTML = `<table class="ext-table">
       <tr><th></th><th>字段</th><th>抽取值</th><th>置信</th><th>来源片段</th><th></th></tr>${rows}</table>
-    <div class="bar" style="margin-top:8px">
-      <button class="btn btn-sm" id="cfHighBtn">勾选全部高置信</button>
-      <button class="btn btn-sm btn-primary" id="cfDoneBtn">确认并进入查核（${done}/${EXTRACT.length}）</button>
-      <span class="muted">未勾选的字段不会进入查核</span>
-    </div>`;
+    <div class="muted" style="margin-top:6px">高置信项已自动填入；标黄的是多个候选值，需你选。</div>`;
 
   box.querySelectorAll("[data-ex]").forEach(b => {
     b.addEventListener("click", () => { applyExtract(+b.dataset.ex); });
@@ -1351,17 +1366,6 @@ function renderExtract(){
       EXTRACT[+cb.dataset.cf].confirmed = cb.checked;
       renderExtract();
     });
-  });
-  $("cfHighBtn").addEventListener("click", () => {
-    EXTRACT.forEach(e => { if(e.conf === "high" && !e.conflict) e.confirmed = true; });
-    renderExtract();
-  });
-  $("cfDoneBtn").addEventListener("click", () => {
-    const pend = EXTRACT.filter(e => !e.confirmed).length;
-    CONFIRMED = true;
-    updateSteps(2);
-    toast(pend ? `已确认 ${EXTRACT.length - pend} 项，还有 ${pend} 项未确认（不会进入查核）` : "全部字段已确认，可进入查核");
-    if(pend) { /* 允许继续，但提示 */ }
   });
 }
 
