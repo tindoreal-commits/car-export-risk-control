@@ -1949,7 +1949,7 @@ $("printBtn").addEventListener("click", ()=>{
 $("jsonBtn").addEventListener("click", ()=>{
   if(!STATE.ts){ toast("先运行查核"); return; }
   const out = {
-    tool:"汽车出口SOP风险控制工作台", version:"1.2",
+    tool:"汽车出口SOP风险控制工作台", version:"1.7",
     caseNo:STATE.caseNo, ts:STATE.ts, inputs:STATE.data,
     score:STATE.score, verdict:STATE.verdict, red:STATE.red, amber:STATE.amber,
     supplements: SUPPLEMENTS.map(x => ({ title: x.title, detail: x.detail })),
