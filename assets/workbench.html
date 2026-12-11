@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>汽车出口 SOP 风险控制工作台 V1.7</title>
+<title>汽车出口 SOP 风险控制工作台 V1.0</title>
 <style>
 :root{
   --navy:#1F3864; --blue:#2E5C8A; --line:#DDE3EC; --bg:#F4F6F9;
@@ -106,59 +106,14 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
   padding:9px 18px;border-radius:20px;font-size:12.5px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
 .toast.show{opacity:.94}
 
-/* ---------- upload & extract ---------- */
-.dropzone{border:2px dashed #C6D2E3;border-radius:8px;padding:16px;text-align:center;color:var(--muted);
-  background:#FAFBFE;cursor:pointer;transition:.15s;font-size:12.5px}
-.dropzone:hover,.dropzone.over{border-color:var(--blue);background:#F2F7FD;color:var(--blue)}
-.dropzone b{color:var(--navy)}
-.filelist{margin-top:10px;display:flex;flex-direction:column;gap:6px}
-.filerow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;font-size:12px}
-.filerow img.thumb{width:34px;height:34px;object-fit:cover;border-radius:4px;border:1px solid var(--line);flex:none}
-.filerow .fico{width:34px;height:34px;border-radius:4px;background:#EEF2F7;display:grid;place-items:center;font-size:10px;color:#667;flex:none}
-.filerow .fname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.filerow .ftag{font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:1px 4px;flex:none}
-.filerow .fstat{font-size:11px;padding:1px 6px;border-radius:10px;flex:none}
-.fstat.ok{background:var(--greenbg);color:var(--green)}
-.fstat.wait{background:#EEF2F7;color:#667}
-.fstat.bad{background:var(--redbg);color:var(--red)}
-.ext-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
-.ext-table th{background:#F0F4F9;color:var(--navy);text-align:left;padding:6px;font-weight:600;border-bottom:1px solid var(--line)}
-.ext-table td{padding:5px 6px;border-bottom:1px solid #EEF1F5;vertical-align:top}
-.ext-table tr.conflict td{background:var(--amberbg)}
-.conf{font-size:10.5px;padding:1px 5px;border-radius:3px;white-space:nowrap}
-.conf.high{background:var(--greenbg);color:var(--green)}
-.conf.mid{background:var(--amberbg);color:var(--amber)}
-.conf.low{background:#EEF2F7;color:#667}
-.snippet{color:#6B7280;font-size:10px;font-family:Consolas,monospace;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.flash{animation:flash 2s ease}
-@keyframes flash{0%,100%{box-shadow:none}15%,85%{box-shadow:0 0 0 3px rgba(46,92,138,.45)}}
-#pasteText{width:100%;min-height:62px;border:1px solid #CBD3DF;border-radius:6px;padding:6px 8px;font-size:12px;resize:vertical}
-.muted{color:var(--muted);font-size:11px}
-
-/* ---------- tabs & type badge ---------- */
-.tabs{display:flex;gap:6px;margin-bottom:10px;border-bottom:1px solid var(--line);padding-bottom:8px}
-.tab{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:6px;padding:5px 14px;cursor:pointer;font-size:12.5px}
-.tab.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
-.typebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#F3F7FC;border:1px solid #D8E3F0;
-  border-radius:6px;padding:7px 10px;margin-top:10px;font-size:12.5px}
-.typebar b{color:var(--navy)}
-
-/* ---------- modal ---------- */
-.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:24px}
-.modal-box{background:#fff;border-radius:10px;width:min(900px,100%);max-height:82vh;display:flex;flex-direction:column;padding:14px}
-.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--navy)}
-.modal-box pre{flex:1;overflow:auto;background:#F8FAFD;border:1px solid var(--line);border-radius:6px;padding:10px;
-  font-family:Consolas,monospace;font-size:11.5px;white-space:pre-wrap;word-break:break-all;margin:0;color:#25324A}
-
 /* ---------- report ---------- */
 #report{display:none;background:#fff;padding:0}
 @media print{
-  html,body{background:#fff!important}
   body{background:#fff}
-  .topbar,.steps,.pane.left,.pane.right,.toast,.noprint,#reportCard{display:none!important}
-  .layout{display:none!important}
-  .pane.right{display:none!important}
-  #report{display:block;page-break-before:auto}
+  .topbar,.steps,.pane.left,.noprint{display:none!important}
+  .layout{display:block;padding:0;max-width:none}
+  .pane.right{position:static}
+  #report{display:block;page-break-before:always}
   .card{border:none;margin:0}
   @page{size:A4;margin:16mm}
 }
@@ -174,15 +129,16 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
 <div class="topbar">
   <h1>汽车出口 SOP 风险控制工作台</h1>
-  <span class="ver">V1.7</span>
+  <span class="ver">V1.0</span>
   <span class="spacer"></span>
-  <span class="tag">录入 → 查核 → 报告</span>
+  <span class="tag">第一步 AI 查核纠错 → 第二步 人工审核签字 → 归档</span>
 </div>
 
 <div class="steps">
-  <div class="step on" id="s1"><span class="num">1</span>信息录入</div>
-  <div class="step" id="s2"><span class="num">2</span>风险查核</div>
-  <div class="step" id="s3"><span class="num">3</span>风险报告</div>
+  <div class="step on" id="s1"><span class="num">1</span>录入业务要素</div>
+  <div class="step" id="s2"><span class="num">2</span>AI 规则查核</div>
+  <div class="step" id="s3"><span class="num">3</span>人工复核签字</div>
+  <div class="step" id="s4"><span class="num">4</span>归档导出</div>
 </div>
 
 <div class="layout">
@@ -215,96 +171,13 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
         <div class="field"><label>合同金额（万元人民币）</label><input id="amount" type="number" min="0" step="1" placeholder="如 380"></div>
         <div class="field"><label>台数 / 件数</label><input id="qty" type="number" min="0" placeholder="如 24"></div>
         <div class="field"><label>业务编号</label><input id="caseNo" placeholder="自动生成，可改"></div>
-        <div class="field"><label>VIN 车架号</label><input id="vinCode" placeholder="17 位，可从附件抽取" maxlength="17"></div>
-        <div class="field"><label>合同编号</label><input id="contractNo" placeholder="可从附件抽取"></div>
-        <div class="field"><label>签约日期</label><input id="signDate" type="date"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 信息甄别与录入 -->
-  <div class="card">
-    <h3><span class="dot"></span>二、信息甄别与录入</h3>
-    <div class="body">
-      <div class="tabs">
-        <button class="tab on" data-tab="contract">合同文件</button>
-        <button class="tab" data-tab="chat">聊天截图</button>
-      </div>
-
-      <!-- 合同 -->
-      <div id="tabContract">
-        <div class="dropzone" id="dropzone">
-          <b>拖拽合同 / 车辆手续到这里</b>，或点击选择文件<br>
-          <span class="muted">支持 PDF、DOCX、TXT、PNG、JPG　·　文件只存在你本机浏览器，不上传任何服务器</span>
-        </div>
-        <input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg" style="display:none">
-        <div class="filelist" id="fileList"></div>
-
-        <div id="contractTypeBar" class="typebar hide">
-          <span class="muted">识别为</span>
-          <b id="contractTypeName">—</b>
-          <span class="conf" id="contractTypeConf"></span>
-          <select id="contractTypeSel" style="max-width:150px">
-            <option value="export">外贸合同</option>
-            <option value="purchase">采购合同</option>
-            <option value="freight">货代合同</option>
-            <option value="lease">融资/租赁合同</option>
-            <option value="used">二手车收购协议</option>
-            <option value="other">其他/框架协议</option>
-          </select>
-          <span class="muted" id="contractTypeHint"></span>
-        </div>
-        <div id="typeFields"></div>
-
-        <div class="bar" style="margin-top:10px">
-          <button class="btn btn-sm btn-primary" id="importBtn" title="AI 读完后输出的 JSON，一键填表">导入 JSON（推荐）</button>
-          <button class="btn btn-sm" id="extractAllBtn">解析文件</button>
-          <button class="btn btn-sm" id="applyHighBtn">应用全部高置信</button>
-          <input type="file" id="importInput" accept=".json,application/json" style="display:none">
-          <span class="muted" id="extractHint">首选「导入 JSON」；文本型 PDF/DOCX 才用「解析文件」，扫描件解析不准。</span>
-        </div>
-
-        <div id="extractPanel"></div>
-
-        <details style="margin-top:10px">
-          <summary class="muted" style="cursor:pointer">扫描件抽不出来？把合同关键段落粘进来（离线可用）</summary>
-          <div style="margin-top:8px">
-            <textarea id="pasteText" placeholder="粘贴合同或手续里的关键段落，例如：&#10;合同编号：HT-2026-0188　买方：Almaty Auto Group&#10;贸易术语 DDP，账期 60 天，预付 20%　合同金额 380 万元 24 台"></textarea>
-            <div class="bar" style="margin-top:6px">
-              <button class="btn btn-sm" id="pasteExtractBtn">解析这段文本</button>
-            </div>
-          </div>
-        </details>
-      </div>
-
-      <!-- 聊天截图 -->
-      <div id="tabChat" class="hide">
-        <div class="dropzone" id="chatDrop">
-          <b>拖拽聊天截图到这里</b>（微信/WhatsApp/邮件截图）<br>
-          <span class="muted">OCR 后按三类关键词扫描：风险词 / 交易要素 / 承诺信号</span>
-        </div>
-        <input type="file" id="chatInput" multiple accept=".png,.jpg,.jpeg" style="display:none">
-        <div class="filelist" id="chatList"></div>
-        <div class="bar" style="margin-top:10px">
-          <button class="btn btn-sm" id="chatScanBtn">识别并扫描关键词</button>
-          <span class="muted" id="chatHint">聊天提醒只作线索，不参与风险打分。</span>
-        </div>
-        <div id="chatAlerts"></div>
-      </div>
-
-      <div id="textModal" class="modal hide">
-        <div class="modal-box">
-          <div class="modal-head"><b id="modalTitle">全文</b><button class="btn btn-sm" id="modalClose">关闭</button></div>
-          <pre id="modalBody"></pre>
-          <div class="bar" style="margin-top:8px"><button class="btn btn-sm" id="modalCopy">复制全文</button><span class="muted">抽出来的字段不对？把全文丢给任意大模型，让它按字段输出，比正则准。</span></div>
-        </div>
       </div>
     </div>
   </div>
 
   <!-- 车源 -->
   <div class="card" data-scope="A B AB D">
-    <h3><span class="dot"></span>三、车源（全链路第一道闸）</h3>
+    <h3><span class="dot"></span>二、车源（全链路第一道闸）</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>车源来源</label>
@@ -321,7 +194,6 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
         <div class="field"><label>定金比例（%）</label><input id="deposit" type="number" min="0" max="100" placeholder="如 30"></div>
         <div class="field"><label>供应商等级</label>
           <select id="supGrade"><option>A</option><option>B</option><option>C</option><option>未入白名单</option></select></div>
-        <div class="field"><label>登记证书编号</label><input id="regNo" placeholder="可留空，或从附件抽取"></div>
       </div>
       <div class="grid" style="margin-top:10px">
         <div class="field"><label>是否准新车（注册不满 180 天）</label>
@@ -334,13 +206,13 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
   <!-- 物流 -->
   <div class="card" data-scope="A B AB C D E">
-    <h3><span class="dot"></span>四、物流与运输（国内段 · 国际段 · 到港段）</h3>
+    <h3><span class="dot"></span>三、物流与运输（国内段 · 国际段 · 到港段）</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>运输方式</label>
           <select id="mode"><option>滚装船</option><option>集装箱</option><option>中欧班列</option><option>公路口岸</option></select></div>
         <div class="field"><label>贸易术语 Incoterms</label>
-          <select id="incoterm"><option>FOB</option><option>CIF</option><option>CFR</option><option>CPT</option><option>CIP</option><option>DAP</option><option>DDP</option><option>EXW</option><option>FCA</option></select></div>
+          <select id="incoterm"><option>FOB</option><option>CIF</option><option>CFR</option><option>DAP</option><option>DDP</option></select></div>
         <div class="field"><label>船司 / 承运人</label>
           <select id="carrier"><option>白名单船司</option><option>临时承运人</option><option>未知</option></select></div>
         <div class="field"><label>航线</label>
@@ -377,7 +249,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
   <!-- 单证 -->
   <div class="card" data-scope="A B AB D E">
-    <h3><span class="dot"></span>五、单证与认证</h3>
+    <h3><span class="dot"></span>四、单证与认证</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>三单一致（报关/提单/CO/发票）</label>
@@ -390,15 +262,13 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
           <select id="network"><option>有</option><option>无</option><option>不适用</option></select></div>
         <div class="field"><label>交车单客户签收 + 质损照片</label>
           <select id="pod"><option>齐备</option><option>缺失</option></select></div>
-        <div class="field"><label>出口许可证号</label><input id="licenseNo" placeholder="可留空"></div>
-        <div class="field"><label>报关单号</label><input id="declarationNo" placeholder="可留空"></div>
       </div>
     </div>
   </div>
 
   <!-- 资金 -->
   <div class="card" data-scope="A B AB C D E">
-    <h3><span class="dot"></span>六、资金 · 账期 · 汇率</h3>
+    <h3><span class="dot"></span>五、资金 · 账期 · 汇率</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>账期（天，0 = 全额预付）</label><input id="term" type="number" min="0" placeholder="如 60"></div>
@@ -415,7 +285,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
   <!-- 清关 -->
   <div class="card" data-scope="A B AB D">
-    <h3><span class="dot"></span>七、清关与路径</h3>
+    <h3><span class="dot"></span>六、清关与路径</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>申报货值</label>
@@ -435,7 +305,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
   <!-- 平台 -->
   <div class="card hide" data-scope="D">
-    <h3><span class="dot"></span>八、二手车平台专项</h3>
+    <h3><span class="dot"></span>七、二手车平台专项</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>平台模式</label>
@@ -453,7 +323,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
   <!-- 配件 -->
   <div class="card hide" data-scope="E">
-    <h3><span class="dot"></span>九、零配件专项</h3>
+    <h3><span class="dot"></span>八、零配件专项</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>配件品类</label>
@@ -472,7 +342,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
   <!-- 渠道 -->
   <div class="card" data-scope="C A B AB">
-    <h3><span class="dot"></span>十、渠道与授权</h3>
+    <h3><span class="dot"></span>九、渠道与授权</h3>
     <div class="body">
       <div class="grid three">
         <div class="field"><label>是否独家代理</label>
@@ -491,43 +361,11 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
 
   <div class="bar">
     <button class="btn btn-primary" id="runBtn">运行 AI 规则查核</button>
-    <button class="btn" id="demoBtn" title="处处踩线的假单">示例：踩线单</button>
-    <button class="btn" id="demoBtn2" title="真实的极氪 007 外贸合同">示例：极氪 007</button>
+    <button class="btn" id="demoBtn">载入示例</button>
     <button class="btn" id="resetBtn">清空</button>
     <span style="flex:1"></span>
     <button class="btn btn-ghost btn-sm" id="saveBtn">保存草稿</button>
     <button class="btn btn-ghost btn-sm" id="histBtn">历史记录</button>
-  </div>
-
-  <!-- 补充发现 -->
-  <div class="card">
-    <h3><span class="dot"></span>补充发现（规则未覆盖，人工追加）</h3>
-    <div class="body">
-      <div class="grid" style="grid-template-columns:1fr 1.6fr">
-        <div class="field"><label>标题</label><input id="supTitle" placeholder="如：付款条款缺失"></div>
-        <div class="field" style="grid-column:1/-1"><label>说明 / 建议（可多行，Ctrl+Enter 提交）</label><textarea id="supDetail" rows="3" placeholder="写清楚事实、依据与建议，例如：&#10;第 2.1 条写的是“买方给销售建议、双方一致后按约定价格出售”，属定价机制而非付款条件。&#10;全文无 T/T 或 L/C、无比例、无收款节点，建议补签付款条款。"></textarea></div>
-      </div>
-      <div class="bar" style="margin-top:8px">
-        <button class="btn btn-sm" id="supAdd">添加</button>
-        <span class="muted" id="supCount">0 条</span>
-        <span class="muted">这些不进风险得分，但会写进报告并存档</span>
-      </div>
-      <div id="supList"></div>
-    </div>
-  </div>
-
-  <!-- 报告（第 5 步，控制台内显示） -->
-  <div class="card hide" id="reportCard">
-    <h3><span class="dot"></span>报告 · 记录存档</h3>
-    <div class="body">
-      <div id="reportView"></div>
-      <div class="bar noprint" style="margin-top:14px">
-        <button class="btn btn-primary" id="printBtn2">打印 / 存 PDF</button>
-        <button class="btn" id="jsonBtn2">导出 JSON</button>
-        <button class="btn" id="csvBtn2">导出 CSV</button>
-        <span class="muted">报告由当前案子的合同、字段与规则结果实时生成；导出的是这一页。</span>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -550,7 +388,7 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
   </div>
 
   <div class="card noprint">
-    <h3><span class="dot"></span>AI 复核（可选：把机器没看懂的交给大模型）</h3>
+    <h3><span class="dot"></span>AI 复核（第二步：把机器没看懂的交给大模型）</h3>
     <div class="body">
       <p style="margin:0 0 8px;font-size:11.5px;color:var(--muted)">
         规则引擎只能查“写得死的条款”。案情里的模糊地带，复制下面这段提示词，粘到任意大模型里做二次纠错，再把结论贴回来。
@@ -568,20 +406,35 @@ textarea#aiPrompt,textarea#aiResult{width:100%;min-height:110px;border:1px solid
   </div>
 
   <div class="card">
-    <h3><span class="dot"></span>生成报告（第三步）</h3>
+    <h3><span class="dot"></span>人工审核（第三步）</h3>
     <div class="body">
-      <p style="margin:0 0 10px;font-size:11.5px;color:var(--muted)">
-        查核完直接出报告：风险清单 + 处置建议 + 合同核对 + 补充发现。不需要逐条处置，也不需要签字。
-      </p>
-      <div class="field"><label>报告人（可选）</label><input id="reviewer" placeholder="姓名 / 岗位，可留空"></div>
-      <div class="bar" style="margin-top:10px">
-        <button class="btn btn-primary" id="signBtn">生成风险报告</button>
+      <div class="gate no" id="gate">红灯项尚未全部处置，暂不可签字。</div>
+      <div class="grid" style="margin-top:10px">
+        <div class="field"><label>审核人</label><input id="reviewer" placeholder="姓名 / 岗位"></div>
+        <div class="field"><label>审核日期</label><input id="reviewDate" type="date"></div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>最终结论</label>
+        <select id="finalDecision">
+          <option value="">请选择</option>
+          <option>放行</option>
+          <option>带条件放行（限期整改）</option>
+          <option>暂缓（补资料后重审）</option>
+          <option>禁行</option>
+        </select>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>审核意见</label>
+        <textarea id="reviewNote" rows="3" placeholder="写清楚：放行理由、条件、整改期限、责任人"></textarea>
+      </div>
+      <div class="bar">
+        <button class="btn btn-primary" id="signBtn" disabled>完成审核并生成报告</button>
       </div>
     </div>
   </div>
 
   <div class="card">
-    <h3><span class="dot"></span>导出</h3>
+    <h3><span class="dot"></span>归档（第四步）</h3>
     <div class="body">
       <div class="bar" style="margin-top:0">
         <button class="btn" id="printBtn">打印 / 存 PDF</button>
@@ -904,20 +757,6 @@ function collect(){
 }
 
 function runCheck(){
-  // 关键字段为空时不要假装“放行”
-  const lack = [];
-  if(!v("amount")) lack.push("合同金额");
-  if(!v("qty")) lack.push("台数");
-  if(lack.length){
-    STATE = { findings: [], score: null, verdict: "", ts: null, caseNo: v("caseNo") };
-    $("scoreVal").textContent = "—";
-    $("verdict").textContent = "数据不足";
-    $("verdict").className = "verdict v-amber";
-    $("meta").innerHTML = `缺少：<b>${lack.join("、")}</b>。补上这两项（或直接导入 JSON），规则才有得判。`;
-    $("findings").innerHTML = `<div class="empty"><span class="icon">!</span>数据不足，无法评估风险。<br>空表单不等于没风险。</div>`;
-    toast("先填金额和台数，或导入 JSON");
-    return;
-  }
   const type = v("bizType");
   const f = [];
   RULES.forEach(r=>{
@@ -965,9 +804,23 @@ function renderFindings(){
       <div class="t"><span>${x.title}</span><span class="ref">${x.cat}｜${tag}｜${x.ref}</span></div>
       <div class="d">${x.d}</div>
       <div class="fix">处置建议：${x.fix}</div>
+      <div class="rv">
+        <select class="rvSel">
+          <option value="">处置…</option>
+          <option>已整改</option><option>已升级审批</option><option>驳回（附理由）</option><option>接受风险（需上级签批）</option>
+        </select>
+        <input class="rvNote" placeholder="备注：谁在何时怎么处理">
+      </div>
     </div>`;
   }).join("");
 
+  box.querySelectorAll(".rvSel").forEach(sel=>{
+    sel.addEventListener("change", e=>{
+      const idx = +e.target.closest(".finding").dataset.idx;
+      STATE.findings[idx].disp = e.target.value;
+      updateGate();
+    });
+  });
   box.querySelectorAll(".rvNote").forEach(inp=>{
     inp.addEventListener("input", e=>{
       const idx = +e.target.closest(".finding").dataset.idx;
@@ -977,13 +830,24 @@ function renderFindings(){
 }
 
 function updateGate(){
-  const b = $("signBtn"); if(b) b.disabled = false;
+  const reds = STATE.findings.filter(x=>x.lvl==="red");
+  const undone = reds.filter(x=>!x.disp).length;
+  const gate = $("gate"), btn = $("signBtn");
+  if(!STATE.ts){ gate.className="gate no"; gate.textContent="尚未查核。"; btn.disabled=true; return; }
+  if(undone>0){
+    gate.className="gate no";
+    gate.textContent=`还有 ${undone} 个红灯项未处置，不可签字放行。`;
+    btn.disabled=true;
+  } else {
+    gate.className="gate ok";
+    gate.textContent= reds.length ? `全部 ${reds.length} 个红灯项已处置，可提交审核。` : "无红灯项，可直接提交审核。";
+    btn.disabled=false;
+  }
 }
 
 function updateSteps(k){
-  ["s1","s2","s3"].forEach((id,i)=>{
-    const el=$(id); if(!el) return;
-    el.classList.remove("on","done");
+  ["s1","s2","s3","s4"].forEach((id,i)=>{
+    const el=$(id); el.classList.remove("on","done");
     if(i+1<k) el.classList.add("done");
     if(i+1===k) el.classList.add("on");
   });
@@ -1020,810 +884,46 @@ ${F || "（无）"}
 }
 
 /* =========================================================
-   3.5 附件与自动抽取
-   ========================================================= */
-const ATTACH = [];   // {id,name,size,type,blob,text,status}
-const EXTRACT = [];  // {key,label,value,target,conf,snippet,source,conflict,applied}
-let CONFIRMED = false;
-let _db = null;
-
-function idb(){
-  if(_db) return _db;
-  if(!("indexedDB" in window)) return Promise.resolve(null);
-  _db = new Promise(res=>{
-    try{
-      const r = indexedDB.open("rc_workbench", 1);
-      r.onupgradeneeded = () => {
-        const db = r.result;
-        if(!db.objectStoreNames.contains("files")) db.createObjectStore("files", {keyPath:"id"});
-      };
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => res(null);
-    }catch(e){ res(null); }
-  });
-  return _db;
-}
-async function storePut(rec){ const db=await idb(); if(!db) return; return new Promise(res=>{ try{ const t=db.transaction("files","readwrite"); t.objectStore("files").put(rec); t.oncomplete=res; t.onerror=res; }catch(e){ res(); } }); }
-async function storeDel(id){ const db=await idb(); if(!db) return; return new Promise(res=>{ try{ const t=db.transaction("files","readwrite"); t.objectStore("files").delete(id); t.oncomplete=res; t.onerror=res; }catch(e){ res(); } }); }
-async function storeAll(){ const db=await idb(); if(!db) return []; return new Promise(res=>{ try{ const t=db.transaction("files","readonly"); const q=t.objectStore("files").getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>res([]); }catch(e){ res([]); } }); }
-
-const fmtSize = b => b < 1024 ? b + " B" : b < 1048576 ? (b/1024).toFixed(0) + " KB" : (b/1048576).toFixed(1) + " MB";
-const extOf = n => (n.match(/\.([a-z0-9]+)$/i) || [,""])[1].toLowerCase();
-
-function renderFiles(){
-  const box = $("fileList");
-  if(!ATTACH.length){ box.innerHTML = `<div class="muted" style="padding:4px 2px">还没有附件。合同、登记证、检测报告、报关单都可以放进来。</div>`; return; }
-  box.innerHTML = ATTACH.map(a=>{
-    const ext = extOf(a.name);
-    const thumb = ["png","jpg","jpeg"].includes(ext)
-      ? `<img class="thumb" src="${a.url || ""}" alt="">`
-      : `<div class="fico">${(ext||"file").toUpperCase()}</div>`;
-    const st = a.status || "待解析";
-    const cls = st === "已抽取" ? "ok" : (st.indexOf("失败")===0 || st.indexOf("无文本")===0) ? "bad" : "wait";
-    const canOcr = !a.text && (["png","jpg","jpeg"].includes(ext) || ext === "pdf");
-    const ocrBtn = canOcr
-      ? `<button class="btn btn-sm" data-act="ocr" data-id="${a.id}" title="需联网；PDF 扫描件会逐页识别（最多 3 页）">OCR</button>` : "";
-    const viewBtn = a.text
-      ? `<button class="btn btn-sm" data-act="view" data-id="${a.id}">看全文</button>` : "";
-    return `<div class="filerow">
-      ${thumb}
-      <span class="fname" title="${a.name}">${a.name}</span>
-      <span class="ftag">${fmtSize(a.size)}</span>
-      <span class="fstat ${cls}">${st}</span>
-      <button class="btn btn-sm" data-act="parse" data-id="${a.id}">解析</button>
-      ${ocrBtn}
-      ${viewBtn}
-      <button class="btn btn-sm" data-act="del" data-id="${a.id}">删除</button>
-    </div>`;
-  }).join("");
-}
-
-async function addFiles(list){
-  const ok = [".pdf",".docx",".txt",".md",".png",".jpg",".jpeg"];
-  for(const f of list){
-    const ext = "." + extOf(f.name);
-    if(!ok.includes(ext)){ toast(`跳过不支持的文件：${f.name}`); continue; }
-    const rec = { id: "f" + Date.now() + Math.random().toString(36).slice(2,7), name: f.name, size: f.size, type: f.type, blob: f, status: "待解析" };
-    if(["png","jpg","jpeg"].includes(ext.slice(1))) rec.url = URL.createObjectURL(f);
-    ATTACH.push(rec);
-    await storePut({ id: rec.id, name: rec.name, size: rec.size, type: rec.type, blob: f });
-  }
-  renderFiles();
-  $("extractHint").textContent = `已添加 ${ATTACH.length} 个附件，点「全部解析」开始抽取字段。`;
-}
-
-/* ---------- 解压 docx（零依赖） ---------- */
-async function unzipEntry(buf, want){
-  const dv = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder("utf-8");
-  let eocd = -1;
-  for(let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--){
-    if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
-  }
-  if(eocd < 0) throw new Error("不是有效的 docx/zip");
-  const count = dv.getUint16(eocd + 10, true);
-  let off = dv.getUint32(eocd + 16, true);
-  for(let i = 0; i < count; i++){
-    if(dv.getUint32(off, true) !== 0x02014b50) break;
-    const method = dv.getUint16(off + 10, true);
-    const csize  = dv.getUint32(off + 20, true);
-    const nlen   = dv.getUint16(off + 28, true);
-    const elen   = dv.getUint16(off + 30, true);
-    const clen   = dv.getUint16(off + 32, true);
-    const lho    = dv.getUint32(off + 42, true);
-    const name   = dec.decode(u8.subarray(off + 46, off + 46 + nlen));
-    if(name === want){
-      const lnlen = dv.getUint16(lho + 26, true), lelen = dv.getUint16(lho + 28, true);
-      const start = lho + 30 + lnlen + lelen;
-      const data = u8.subarray(start, start + csize);
-      if(method === 0) return dec.decode(data);
-      if(method === 8){
-        const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-        return await new Response(stream).text();
-      }
-      throw new Error("不支持的压缩方式 " + method);
-    }
-    off += 46 + nlen + elen + clen;
-  }
-  throw new Error("docx 内未找到 " + want);
-}
-function decodeEntities(s){
-  return s.replace(/&#x([0-9a-f]+);/gi, (_,h)=>String.fromCodePoint(parseInt(h,16)))
-          .replace(/&#(\d+);/g, (_,d)=>String.fromCodePoint(+d))
-          .replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,"&");
-}
-async function docxText(blob){
-  const xml = await unzipEntry(await blob.arrayBuffer(), "word/document.xml");
-  return decodeEntities(
-    xml.replace(/<w:tab[^>]*\/>/g, "\t")
-       .replace(/<\/w:p>/g, "\n")
-       .replace(/<w:br[^>]*\/>/g, "\n")
-       .replace(/<[^>]+>/g, "")
-  );
-}
-
-/* ---------- PDF（懒加载 pdf.js） ---------- */
-async function loadScript(src){
-  return new Promise((res, rej)=>{
-    const s = document.createElement("script");
-    s.src = src; s.onload = res; s.onerror = () => rej(new Error("脚本加载失败（可能离线）"));
-    document.head.appendChild(s);
-  });
-}
-const PDF_VER = "3.11.174";
-async function ensurePdf(){
-  if(window.pdfjsLib) return window.pdfjsLib;
-  await loadScript(`https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDF_VER}/build/pdf.min.js`);
-  window.pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDF_VER}/build/pdf.worker.min.js`;
-  return window.pdfjsLib;
-}
-async function pdfText(blob){
-  await ensurePdf();
-  const data = new Uint8Array(await blob.arrayBuffer());
-  const doc = await window.pdfjsLib.getDocument({data}).promise;
-  const pages = Math.min(doc.numPages, 30);
-  const out = [];
-  for(let p = 1; p <= pages; p++){
-    const page = await doc.getPage(p);
-    const tc = await page.getTextContent();
-    out.push(tc.items.map(i => i.str).join(" "));
-  }
-  return out.join("\n");
-}
-/* 扫描件：把 PDF 页渲染成画布，交给 OCR */
-async function pdfPagesToCanvas(blob, maxPages){
-  await ensurePdf();
-  const data = new Uint8Array(await blob.arrayBuffer());
-  const doc = await window.pdfjsLib.getDocument({data}).promise;
-  const n = Math.min(doc.numPages, maxPages || 3);
-  const out = [];
-  for(let p = 1; p <= n; p++){
-    const page = await doc.getPage(p);
-    const vp = page.getViewport({ scale: 2 });
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.floor(vp.width);
-    canvas.height = Math.floor(vp.height);
-    await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
-    out.push(canvas);
-  }
-  return out;
-}
-
-/* ---------- OCR（需联网，按需加载） ---------- */
-async function ocrCanvas(src, onProgress){
-  if(!window.Tesseract) await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js");
-  const { data } = await window.Tesseract.recognize(src, "chi_sim+eng", {
-    logger: m => { if(m.status === "recognizing text" && onProgress) onProgress(m.progress || 0); }
-  });
-  return data.text || "";
-}
-async function ocrFile(rec){
-  const ext = extOf(rec.name);
-  if(ext === "pdf"){
-    const pages = await pdfPagesToCanvas(rec.blob, 3);
-    let all = "";
-    for(let i = 0; i < pages.length; i++){
-      rec.status = `OCR 第 ${i+1}/${pages.length} 页…`;
-      renderFiles();
-      all += "\n" + await ocrCanvas(pages[i], p => { rec.status = `OCR ${i+1}/${pages.length} · ${Math.round(p*100)}%`; renderFiles(); });
-    }
-    return all;
-  }
-  return await ocrCanvas(rec.blob, p => { rec.status = "OCR " + Math.round(p*100) + "%"; renderFiles(); });
-}
-
-/* ---------- 字段抽取 ---------- */
-const MARKETS = [
-  ["俄罗斯 / 中亚（EAEU）", /俄罗斯|俄语|中亚|哈萨克|EAEU|吉尔吉斯|乌兹别克/i],
-  ["中东（海湾 GCC）", /中东|海湾|GCC|沙特|迪拜|阿联酋|SASO|SABER/i],
-  ["非洲", /非洲|尼日利亚|肯尼亚|坦桑|埃塞|加纳/i],
-  ["拉美", /拉美|巴西|墨西哥|智利|秘鲁|哥伦比亚/i],
-  ["东南亚", /东南亚|越南|泰国|马来|印尼|菲律宾/i],
-  ["欧洲（EU/UK）", /欧洲|欧盟|EU\b|英国|德国|法国|意大利|CoC|WVTA/i],
-  ["澳洲", /澳洲|澳大利亚|RAV|ADR/i],
-];
-const FIELD_DEFS = [
-  { key:"vinCode", label:"VIN 车架号", target:"vinCode", conf:"high",
-    find: t => { const m = t.match(/\b([A-HJ-NPR-Z0-9]{17})\b/g) || [];
-      return m.filter(x => /\d/.test(x) && /[A-HJ-NPR-Z]/.test(x)).slice(0,3); } },
-  { key:"contractNo", label:"合同编号", target:"contractNo", conf:"high",
-    re: /(?:合同(?:编)?号|Contract\s*(?:No|Number)\.?)[：:\s]*([A-Za-z0-9][A-Za-z0-9\-\/_]{3,30})/gi },
-  { key:"amount", label:"合同金额（万元）", target:"amount", conf:"mid",
-    re: /(?:合同(?:总)?金额|总价|合同价|Amount|Total)[^0-9]{0,12}([0-9][0-9,，]*(?:\.[0-9]+)?)\s*(万元|万|元|USD|美元)?/gi,
-    norm: (v, unit) => { let n = parseFloat(v.replace(/[,，]/g,"")); if(!isFinite(n)) return ""; if(unit === "元") n = n/10000; return Math.round(n*100)/100 + ""; } },
-  { key:"qty", label:"台数 / 件数", target:"qty", conf:"mid",
-    re: /([0-9]{1,4})\s*(?:台|辆|units?|pcs)/gi },
-  { key:"signDate", label:"签约日期", target:"signDate", conf:"mid",
-    find: t => {
-      const mk = a => `${a[1]}-${String(a[2]).padStart(2,"0")}-${String(a[3]).padStart(2,"0")}`;
-      const near = t.match(/(?:签订|签署|签约)(?:日期|时间)?[：:\s]*(20\d{2})\s*[-年./]\s*(\d{1,2})\s*[-月./]\s*(\d{1,2})/);
-      if(near) return [mk(near)];
-      const any = t.match(/(20\d{2})\s*[-年./]\s*(\d{1,2})\s*[-月./]\s*(\d{1,2})/);
-      return any ? [mk(any)] : [];
-    } },
-  { key:"incoterm", label:"贸易术语", target:"incoterm", conf:"high",
-    find: t => { const m = t.match(/(?<![A-Z])(FOB|CIF|CFR|CPT|CIP|DAP|DDP|EXW|FCA)(?![A-Z])/g) || []; return [...new Set(m)]; } },
-  { key:"term", label:"账期（天）", target:"term", conf:"high",
-    re: /(?:账期|付款期限|信用期|credit\s*term)[^0-9]{0,6}(\d{1,3})\s*(?:天|days?)/gi },
-  { key:"prepay", label:"预付比例（%）", target:"prepay", conf:"high",
-    re: /(?:预付(?:款)?(?:比例)?|首付|定金)[^0-9]{0,6}(\d{1,3})\s*[%％]|(\d{1,3})\s*[%％]\s*(?:预付|首付|定金)/gi,
-    pick: m => m[1] || m[2] || "" },
-  { key:"market", label:"目的国 / 市场", target:"market", conf:"mid",
-    find: t => { const hit = MARKETS.filter(([,re]) => re.test(t)).map(([name]) => name); return [...new Set(hit)]; } },
-  { key:"customer", label:"客户 / 经销商", target:"customer", conf:"mid",
-    re: /(?:买方|客户|Buyer|需方|乙方|进口方)(?:（[^）]*）)?[：:\s]*([^\s，,。;；]{2,20})/gi },
-  { key:"licenseNo", label:"出口许可证号", target:"licenseNo", conf:"mid",
-    re: /(?:出口许可证(?:号|编号)?|许可证号)[：:\s]*([0-9A-Z\-]{6,25})/gi },
-  { key:"declarationNo", label:"报关单号", target:"declarationNo", conf:"mid",
-    re: /(?:报关单号|报关单编号|Declaration\s*No\.?)[：:\s]*([0-9A-Z]{8,25})/gi },
-  { key:"regNo", label:"登记证书编号", target:"regNo", conf:"mid",
-    re: /(?:登记证书(?:编号|号)?|登记证号)[：:\s]*([0-9A-Z]{6,20})/gi },
-  { key:"soh", label:"电池 SOH（%）", target:"soh", conf:"high",
-    re: /SOH[^0-9]{0,8}(\d{1,3})\s*[%％]/gi },
-  { key:"insp", label:"检测评分", target:"insp", conf:"mid",
-    re: /(?:检测(?:评分|得分|分数)|评分)[^0-9]{0,8}(\d{1,3})/gi },
-  /* ---- 以下为“仅参考”字段：进报告与 JSON，不直接填表 ---- */
-  { key:"seller", label:"甲方 / 卖方", target:null, conf:"mid",
-    re: /(?:甲方|卖方|供方|出口方)(?:（[^）]*）)?[：:\s]*([^\n，,。;；]{2,30})/gi },
-  { key:"unitPrice", label:"单价", target:null, conf:"mid",
-    re: /(?:单价|每台(?:价格|单价)?)[^0-9]{0,8}([0-9][0-9,，.]*)/gi },
-  { key:"amountWords", label:"金额大写", target:null, conf:"mid",
-    re: /(?:大写|人民币大写)[：:\s]*([^\n]{2,40})/g },
-  { key:"payMethod", label:"付款方式", target:null, conf:"mid",
-    re: /(?:付款方式|支付方式|结算方式)[：:\s]*([^\n，,。;；]{2,30})/gi },
-  { key:"delivery", label:"交货期 / 装运期", target:null, conf:"mid",
-    re: /(?:交货期|交期|装运期|发货期)[：:\s]*([^\n，,。;；]{2,30})/gi },
-  { key:"loadPort", label:"装运港", target:null, conf:"mid",
-    re: /(?:装运港|起运港|发运港)[：:\s]*([^\n，,。;；]{2,20})/gi },
-  { key:"destPort", label:"目的港", target:null, conf:"mid",
-    re: /(?:目的港|到达港|卸货港)[：:\s]*([^\n，,。;；]{2,20})/gi },
-  { key:"hsCode", label:"HS 编码", target:null, conf:"mid",
-    re: /(?:HS|海关编码|商品编码)[^0-9]{0,6}(\d{8,10})/gi },
-  { key:"model", label:"车型 / 品牌型号", target:null, conf:"mid",
-    re: /(?:车型|品牌型号|车辆型号)[：:\s]*([^\n，,。;；]{2,30})/gi },
-  { key:"arbitration", label:"仲裁 / 争议解决", target:null, conf:"low",
-    re: /(?:仲裁地|管辖地|争议解决方式)[：:\s]*([^\n。]{2,40})/g }
-];
-
-function snippetAt(text, idx, len){
-  if(idx < 0) return "";
-  const s = Math.max(0, idx - 18);
-  return text.slice(s, Math.min(text.length, idx + len + 18)).replace(/\s+/g," ").trim();
-}
-
-function runExtract(text, source){
-  if(!text || text.trim().length < 6){ toast("没有可抽取的文本"); return; }
-  const before = EXTRACT.length;
-  const found = [];
-  for(const def of FIELD_DEFS){
-    const vals = [];
-    if(def.find){
-      def.find(text).forEach(v => vals.push({ v, snip: snippetAt(text, text.indexOf(v), v.length) }));
-    } else if(def.re){
-      def.re.lastIndex = 0;
-      let m;
-      while((m = def.re.exec(text)) !== null){
-        let v = def.pick ? def.pick(m) : (m[1] || "");
-        if(def.norm) v = def.norm(...m.slice(1));
-        if(!v) continue;
-        vals.push({ v, snip: snippetAt(text, m.index, m[0].length) });
-        if(m.index === def.re.lastIndex) def.re.lastIndex++;
-      }
-    }
-    const uniq = [];
-    vals.forEach(x => {
-      const vv = String(x.v).trim();
-      if(vv.length < 1 || vv.length > 40) return;
-      if(/\s{6,}/.test(vv)) return;
-      if(!uniq.some(y => y.v === vv)) uniq.push({ v: vv, snip: x.snip });
-    });
-    if(!uniq.length) continue;
-    const valStr = uniq.map(x => x.v).join(" / ");
-    const exist = EXTRACT.find(e => e.key === def.key && e.value === valStr);
-    if(exist){
-      if(exist.source !== source && !exist.source.includes(source)) exist.source += "、" + source;
-      continue;
-    }
-    EXTRACT.push({
-      key: def.key, label: def.label, target: def.target, conf: def.conf,
-      value: valStr, raw: uniq.map(x => x.v),
-      snippet: uniq[0].snip, source, conflict: uniq.length > 1, applied: false
-    });
-  }
-  const autoN = autoApplyExtract();
-  renderExtract();
-  addContract(text, source);
-  $("extractHint").textContent = `已从「${source}」抽到 ${EXTRACT.length - before} 个字段，其中 ${autoN} 个高置信项已自动填入；标黄或低置信的需要你确认。`;
-}
-
-function renderExtract(){
-  const box = $("extractPanel");
-  if(!EXTRACT.length){ box.innerHTML = ""; return; }
-  const rows = EXTRACT.map((e, i) => {
-    const last = e.target
-      ? `<button class="btn btn-sm" data-ex="${i}" ${e.applied ? "disabled" : ""}>${e.applied ? "已应用" : "应用"}</button>`
-      : `<span class="conf low" title="只进报告与 JSON，不直接填表">参考</span>`;
-    return `
-    <tr class="${e.conflict ? "conflict" : ""}">
-      <td style="width:28px"><input type="checkbox" data-cf="${i}" ${e.confirmed ? "checked" : ""} title="确认这条准确"></td>
-      <td>${e.label}${e.conflict ? ' <span class="conf mid">冲突</span>' : ""}</td>
-      <td><b>${e.value}</b></td>
-      <td><span class="conf ${e.conf === "high" ? "high" : e.conf === "mid" ? "mid" : "low"}">${e.conf === "high" ? "高" : e.conf === "mid" ? "中" : "低"}</span></td>
-      <td><span class="snippet" title="${e.snippet}">${e.snippet}</span><span class="muted">${e.source}</span></td>
-      <td>${last}</td>
-    </tr>`;
-  }).join("");
-
-  const done = EXTRACT.filter(e => e.confirmed).length;
-  box.innerHTML = `<table class="ext-table">
-      <tr><th></th><th>字段</th><th>抽取值</th><th>置信</th><th>来源片段</th><th></th></tr>${rows}</table>
-    <div class="muted" style="margin-top:6px">高置信项已自动填入；标黄的是多个候选值，需你选。</div>`;
-
-  box.querySelectorAll("[data-ex]").forEach(b => {
-    b.addEventListener("click", () => { applyExtract(+b.dataset.ex); });
-  });
-  box.querySelectorAll("[data-cf]").forEach(cb => {
-    cb.addEventListener("change", () => {
-      EXTRACT[+cb.dataset.cf].confirmed = cb.checked;
-      renderExtract();
-    });
-  });
-}
-
-function applyExtract(i, silent){
-  const e = EXTRACT[i];
-  if(!e) return false;
-  if(!e.target){ if(!silent) toast("这条只做参考，需要时手工填"); return false; }
-  const el = document.getElementById(e.target);
-  if(!el){ if(!silent) toast("表单里没有对应字段：" + e.label); return false; }
-  if(e.conflict){ if(!silent) toast("这条有多个候选值，请手工确认后直接填"); return false; }
-  if(el.tagName === "SELECT"){
-    const opt = [...el.options].find(o => o.text === e.value || o.value === e.value);
-    if(!opt){ if(!silent) toast(`「${e.value}」不在下拉选项里，请手工选`); return false; }
-    el.value = opt.value || opt.text;
-  } else {
-    el.value = e.value;
-  }
-  e.applied = true;
-  if(!silent){
-    el.classList.add("flash");
-    setTimeout(() => el.classList.remove("flash"), 2000);
-    el.scrollIntoView({ block: "center", behavior: "smooth" });
-    renderExtract();
-    toast("已填入：" + e.label);
-  }
-  return true;
-}
-
-// 一次把“高置信且无冲突”的字段全填进去，不用逐条点
-function autoApplyExtract(){
-  let n = 0;
-  EXTRACT.forEach((e,i) => { if(e.conf === "high" && !e.conflict && !e.applied) { if(applyExtract(i, true)) n++; } });
-  renderExtract();
-  return n;
-}
-
-async function extractOne(rec){
-  rec.status = "解析中…"; renderFiles();
-  try{
-    const ext = extOf(rec.name);
-    let text = "";
-    if(ext === "txt" || ext === "md") text = await rec.blob.text();
-    else if(ext === "docx") text = await docxText(rec.blob);
-    else if(ext === "pdf"){
-      text = await pdfText(rec.blob);
-      if(!text || text.replace(/\s/g,"").length < 20){
-        rec.status = "无文本层（扫描件）"; renderFiles();
-        toast("扫描件在浏览器里读不准。把这份文件发给我（或任意多模态模型），按字段输出 JSON，再点「导入 JSON」——一次填完。");
-        return;
-      }
-    } else {
-      rec.status = "待 OCR"; renderFiles();
-      toast("图片需要 OCR：点这一行的「OCR」按钮（需联网）");
-      return;
-    }
-    rec.text = text;
-    rec.status = "已抽取";
-    renderFiles();
-    runExtract(text, rec.name);
-  }catch(err){
-    rec.status = "失败：" + err.message;
-    renderFiles();
-    toast("解析失败：" + err.message);
-  }
-}
-
-/* =========================================================
-   3.55 补充发现（人工追加）
-   ========================================================= */
-const SUPPLEMENTS = [];   // {title, detail}
-
-function renderSup(){
-  const box = $("supList");
-  if(!box) return;
-  const esc = x => String(x||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-  box.innerHTML = SUPPLEMENTS.length ? SUPPLEMENTS.map((s,i)=>`
-    <div class="filerow" style="margin-top:6px;align-items:flex-start">
-      <div style="flex:1;min-width:0">
-        <div><b>${esc(s.title)}</b></div>
-        <div class="muted" style="white-space:pre-wrap;line-height:1.55">${esc(s.detail)}</div>
-      </div>
-      <button class="btn btn-sm" data-supdel="${i}">删除</button>
-    </div>`).join("") : "";
-  $("supCount").textContent = SUPPLEMENTS.length + " 条";
-  box.querySelectorAll("[data-supdel]").forEach(b=>{
-    b.addEventListener("click", ()=>{ SUPPLEMENTS.splice(+b.dataset.supdel,1); renderSup(); });
-  });
-}
-
-function addSup(){
-  const t = $("supTitle").value.trim(), d = $("supDetail").value.trim();
-  if(!t && !d){ toast("先写点什么"); return; }
-  SUPPLEMENTS.push({ title: t || "补充发现", detail: d });
-  $("supTitle").value = ""; $("supDetail").value = "";
-  renderSup();
-  toast("已添加，会写进报告");
-}
-
-/* =========================================================
-   3.6 合同分类 / 确认闸门 / 聊天扫描（v1.4）
-   ========================================================= */
-const CONTRACT_TYPES = [
-  { key:"export",  name:"外贸合同",        kw:["FOB","CIF","CFR","DAP","DDP","报关","出口","Buyer","信用证","提单","装箱单","目的港","外汇","invoice","packing"] },
-  { key:"purchase",name:"采购合同",        kw:["采购","供货","车源","4S","增值税发票","大绿本","交车","质损","退车","定金","车商"] },
-  { key:"freight", name:"货代合同",        kw:["订舱","运价","拖车","滞箱费","滞期费","NVOCC","放单","电放","舱位","报关行","THC"] },
-  { key:"lease",   name:"融资/租赁合同",   kw:["租赁","融资","租金","首付","租期","残值","回购","利率","IRR","所有权转移","抵押","保证金"] },
-  { key:"used",    name:"二手车收购协议",  kw:["收购","车况","检测报告","过户","瑕疵担保","退车","违章","里程","收购价","评估"] },
-];
-
-const TYPE_FIELDS = {
-  export:  ["客户","国别","合同号","金额","数量","Incoterms","装运港","目的港","付款方式","预付比例","账期","交货期","认证责任","售后责任","违约条款","仲裁地","签字盖章"],
-  purchase:["供应商","车源类型","数量","单价","总价","定金比例","交车时间","发票类型","大绿本","质损责任","退车条款","违约金"],
-  freight: ["货代名称","NVOCC","航线","运价","订舱费","滞箱费分担","保险责任","赔付上限","放单条件","时效承诺"],
-  lease:   ["资金方","租赁物VIN","融资额","首付比例","租期","租金","残值/回购价","利率","保险","违约处置","所有权转移条件"],
-  used:    ["卖方","VIN","车况等级","检测分","收购价","付款方式","过户时限","瑕疵担保","退车条件","违章/抵押处理"],
-  other:   ["按合同实际填写"],
-};
-
-/* ---- 合同档案：一个案子可挂多份合同（外贸 → 采购 → 货代，按阶段陆续上传） ---- */
-const CONTRACTS = [];   // {id,name,text,type,sure,fields:{},sign:"",confirmed:false}
-let CONTRACT_TYPE = "";
-
-const CORE_FIELDS = {
-  export: [
-    ["价格", [["amount","合同金额（万元）","amount"],["unitPrice","单价（元）","unitPrice"]]],
-    ["日期", [["signDate","签约日期","signDate"],["delivery","交货期 / 装运期","delivery"]]],
-    ["交付", [["incoterm","Incoterms","incoterm"],["loadPort","装运港","loadPort"],["destPort","目的港","destPort"]]],
-    ["支付", [["prepay","预付比例（%）","prepay"],["term","账期（天）","term"],["payMethod","付款方式","payMethod"]]],
-    ["签章", []],
-    ["违约", [["arbitration","仲裁 / 争议解决","arbitration"],["amountWords","金额大写","amountWords"]]]
-  ],
-  purchase: [
-    ["价格", [["unitPrice","单价（元）","unitPrice"],["amount","总价（万元）","amount"]]],
-    ["日期", [["signDate","签约日期","signDate"],["delivery","交车时间","delivery"]]],
-    ["交付", [["model","车源 / 车型","model"],["qty","数量（台）","qty"]]],
-    ["支付", [["prepay","定金比例（%）","prepay"],["payMethod","结算方式","payMethod"]]],
-    ["签章", []],
-    ["违约", [["arbitration","退车 / 违约金条款","arbitration"]]]
-  ],
-  freight: [
-    ["价格", [["unitPrice","运价（元/台）","unitPrice"],["amount","订舱费（元）","amount"]]],
-    ["日期", [["delivery","船期 / 时效承诺","delivery"]]],
-    ["交付", [["loadPort","起运港","loadPort"],["destPort","目的港","destPort"]]],
-    ["支付", [["payMethod","结算方式","payMethod"],["demurrage","滞箱费分担",""]]],
-    ["签章", []],
-    ["违约", [["arbitration","赔付上限 / 责任条款","arbitration"]]]
-  ],
-  lease: [
-    ["价格", [["amount","融资额（万元）","amount"],["unitPrice","月租金（元）","unitPrice"]]],
-    ["日期", [["signDate","起租日","signDate"],["delivery","租期（月）","delivery"]]],
-    ["交付", [["vinCode","租赁物 VIN","vinCode"]]],
-    ["支付", [["prepay","首付比例（%）","prepay"],["payMethod","利率 / IRR","payMethod"]]],
-    ["签章", []],
-    ["违约", [["arbitration","残值 / 回购价","arbitration"]]]
-  ],
-  used: [
-    ["价格", [["amount","收购价（万元）","amount"],["insp","检测评分","insp"]]],
-    ["日期", [["signDate","签约日期","signDate"],["delivery","过户时限","delivery"]]],
-    ["交付", [["vinCode","VIN","vinCode"],["model","车况等级","model"]]],
-    ["支付", [["payMethod","付款方式","payMethod"]]],
-    ["签章", []],
-    ["违约", [["arbitration","瑕疵担保 / 退车条件","arbitration"]]]
-  ],
-  other: [
-    ["价格", [["amount","合同金额（万元）","amount"]]],
-    ["日期", [["signDate","签约日期","signDate"]]],
-    ["交付", [["delivery","交付安排","delivery"]]],
-    ["支付", [["payMethod","支付条款","payMethod"]]],
-    ["签章", []],
-    ["违约", [["arbitration","违约条款","arbitration"]]]
-  ]
-};
-
-const SIGN_OPTS = [
-  ["both", "双方签字 + 盖章", 100],
-  ["seal", "仅盖章，无签字", 70],
-  ["sign", "仅签字，无盖章", 70],
-  ["none", "既无签字也无盖章", 40]
-];
-const signScore = c => { const s = SIGN_OPTS.find(o => o[0] === c.sign); return s ? s[2] : null; };
-const typeName = k => (CONTRACT_TYPES.find(c => c.key === k) || { name: "其他/框架协议" }).name;
-
-function classifyContract(text){
-  const t = (text || "").toLowerCase();
-  const scored = CONTRACT_TYPES.map(ct => ({
-    key: ct.key, name: ct.name,
-    score: ct.kw.reduce((s, w) => s + (t.split(w.toLowerCase()).length - 1), 0)
-  })).sort((a, b) => b.score - a.score);
-  const top = scored[0], second = scored[1];
-  const gap = top.score - (second ? second.score : 0);
-  return { top, second, gap, sure: top.score > 0 && gap >= 2, scores: scored };
-}
-
-function addContract(text, source){
-  let c = CONTRACTS.find(x => x.name === source);
-  const r = classifyContract(text);
-  if(!c){
-    c = { id:"k"+Date.now()+Math.random().toString(36).slice(2,5), name:source, text,
-          type: r.sure ? r.top.key : "other", sure: r.sure, score: r.top.score, gap: r.gap,
-          fields:{}, sign:"", confirmed:false };
-    CONTRACTS.push(c);
-  } else {
-    c.text = text; c.type = r.sure ? r.top.key : c.type; c.sure = r.sure; c.score = r.top.score; c.gap = r.gap;
-  }
-  // 用已抽字段回填
-  Object.values(CORE_FIELDS).flat().forEach(([dim, items]) => {
-    items.forEach(([k, label, src]) => {
-      const hit = EXTRACT.find(e => e.key === src && e.source === source);
-      if(hit && !c.fields[k]) c.fields[k] = hit.value;
-    });
-  });
-  renderContracts();
-}
-
-function renderContracts(){
-  const box = $("typeFields");
-  if(!CONTRACTS.length){ box.innerHTML = ""; return; }
-  box.innerHTML = CONTRACTS.map((c, ci) => {
-    const dims = CORE_FIELDS[c.type] || CORE_FIELDS.other;
-    const rows = dims.map(([dim, items]) => {
-      if(dim === "签章"){
-        const sc = signScore(c);
-        return `<tr><td style="width:70px;background:#F7F9FC;color:#1F3864;font-weight:600">签章</td>
-          <td><select data-csign="${ci}" style="min-width:180px">
-            <option value="">请选择（必须人工判断）</option>
-            ${SIGN_OPTS.map(o=>`<option value="${o[0]}" ${c.sign===o[0]?"selected":""}>${o[1]}</option>`).join("")}
-          </select>
-          ${sc===null?"":sc>=100?`<span class="conf high" style="margin-left:8px">合同分 ${sc}</span>`
-            :`<span class="conf mid" style="margin-left:8px">⚠ 橙色预警 · 合同分 ${sc}</span>`}</td></tr>`;
-      }
-      const cells = items.map(([k, label]) => `
-        <div style="display:inline-block;margin:2px 10px 2px 0">
-          <span class="muted">${label}：</span>
-          <input data-cf="${ci}" data-ck="${k}" value="${(c.fields[k]||"").replace(/"/g,"&quot;")}"
-                 style="width:150px;padding:2px 6px;border:1px solid #CBD3DF;border-radius:4px">
-        </div>`).join("");
-      return `<tr><td style="background:#F7F9FC;color:#1F3864;font-weight:600">${dim}</td><td>${cells}</td></tr>`;
-    }).join("");
-
-    return `<div class="card" style="margin:10px 0 0;border-color:#D8E3F0">
-      <h3 style="background:#F3F7FC"><span class="dot"></span>
-        ${c.name}
-        <span class="conf ${c.sure?"high":"mid"}" style="margin-left:6px">${c.sure?"类型高":"待确认"}</span>
-        <select data-ctype="${ci}" style="margin-left:8px;max-width:150px">
-          ${CONTRACT_TYPES.map(t=>`<option value="${t.key}" ${c.type===t.key?"selected":""}>${t.name}</option>`).join("")}
-          <option value="other" ${c.type==="other"?"selected":""}>其他/框架协议</option>
-        </select>
-        <span class="muted" style="font-weight:400">命中 ${c.score} 分 · 领先 ${c.gap} 分</span>
-      </h3>
-      <div class="body" style="padding:8px 10px">
-        <table class="ext-table">${rows}</table>
-        <div class="bar" style="margin-top:8px">
-          <label class="muted"><input type="checkbox" data-ccf="${ci}" ${c.confirmed?"checked":""}> 本份已核对</label>
-          <button class="btn btn-sm" data-capply="${ci}">填入主表</button>
-          <button class="btn btn-sm" data-cdel="${ci}">移除</button>
-        </div>
-      </div>
-    </div>`;
-  }).join("");
-
-  box.querySelectorAll("[data-cf]").forEach(inp => {
-    inp.addEventListener("input", () => {
-      CONTRACTS[+inp.dataset.cf].fields[inp.dataset.ck] = inp.value;
-    });
-  });
-  box.querySelectorAll("[data-csign]").forEach(sel => {
-    sel.addEventListener("change", () => { CONTRACTS[+sel.dataset.csign].sign = sel.value; renderContracts(); });
-  });
-  box.querySelectorAll("[data-ctype]").forEach(sel => {
-    sel.addEventListener("change", () => { CONTRACTS[+sel.dataset.ctype].type = sel.value; renderContracts(); });
-  });
-  box.querySelectorAll("[data-ccf]").forEach(cb => {
-    cb.addEventListener("change", () => { CONTRACTS[+cb.dataset.ccf].confirmed = cb.checked; });
-  });
-  box.querySelectorAll("[data-capply]").forEach(b => {
-    b.addEventListener("click", () => applyContract(+b.dataset.capply));
-  });
-  box.querySelectorAll("[data-cdel]").forEach(b => {
-    b.addEventListener("click", () => { CONTRACTS.splice(+b.dataset.cdel,1); renderContracts(); });
-  });
-}
-
-function applyContract(ci){
-  const c = CONTRACTS[ci]; if(!c) return;
-  const dims = CORE_FIELDS[c.type] || CORE_FIELDS.other;
-  let n = 0;
-  dims.forEach(([dim, items]) => items.forEach(([k, label, src]) => {
-    if(!src) return;
-    const val = c.fields[k]; if(!val) return;
-    const el = document.getElementById(src); if(!el) return;
-    if(el.tagName === "SELECT"){
-      const opt = [...el.options].find(o => o.text === val || o.value === val);
-      if(opt){ el.value = opt.value || opt.text; n++; }
-    } else { el.value = val; n++; }
-  }));
-  updateSteps(2);
-  toast(`已从《${c.name}》填入 ${n} 项主表字段`);
-}
-
-function contractSummary(){
-  const scored = CONTRACTS.filter(c => c.sign).map(c => signScore(c));
-  const avg = scored.length ? Math.round(scored.reduce((a,b)=>a+b,0)/scored.length) : null;
-  const missing = CONTRACTS.filter(c => !c.sign).length;
-  return { avg, missing, total: CONTRACTS.length };
-}
-
-/* ---- 聊天关键词库 ---- */
-const CHAT_KW = [
-  { cls:"A", lvl:"red", words:["私户","个人账户","私人账户","私人卡"], cat:"资金", d:"收款走个人账户，三流不一致，反洗钱高风险", fix:"改对公账户；已收的原路退回重收", apply:{ id:"payPath", v:"第三方个人账户" } },
-  { cls:"A", lvl:"red", words:["不开票","不开发票","少开票","无票"], cat:"单证", d:"无进项票，退税池作废，且涉嫌虚开", fix:"要求开票；无票车源不得进退税池", apply:{ id:"invoice", v:"无票" } },
-  { cls:"A", lvl:"red", words:["账外返点","返点","回扣","好处费"], cat:"合规", d:"商业贿赂 + 账实不符，刑事风险", fix:"一律走公司账户与合同条款，禁止账外" },
-  { cls:"A", lvl:"red", words:["双清包税","包税","灰关","低价清关"], cat:"清关", d:"灰关操作，补税、罚款、刑责全在出口商", fix:"改正规报关；该路径为红灯", apply:{ id:"declValue", v:"明显低报" } },
-  { cls:"A", lvl:"red", words:["改单","洗产地","转口"], cat:"清关", d:"改单即违规；转口洗产地触发反规避调查", fix:"锁定三单一致，禁止改单与洗产地" },
-  { cls:"A", lvl:"red", words:["调表","泡水","事故车","火烧"], cat:"车源", d:"隐瞒重大车况属欺诈性陈述，退车+赔付", fix:"第三方检测并显性标注，未披露不得上架" },
-  { cls:"A", lvl:"red", words:["套证","借资质","挂靠"], cat:"单证", d:"借资质出口，数据不落地，稽查倒查全责", fix:"改自营或合规代理，报送实际委托方" },
-  { cls:"A", lvl:"amber", words:["代付运费","垫运费","代垫"], cat:"物流", d:"代垫运费无合同依据，易形成坏账", fix:"签补充协议并约定垫付上限与回收期" },
-  { cls:"A", lvl:"amber", words:["拆单","分单"], cat:"单证", d:"拆单规避审批或额度，稽查高风险", fix:"合并计算，按实际金额走审批档位" },
-  { cls:"A", lvl:"amber", words:["独家","包销"], cat:"渠道", d:"独家=授信，必须带采购目标与退出条款", fix:"补退出条款；未达标可降级/终止", apply:{ id:"exclusive", v:"是" } },
-  { cls:"A", lvl:"amber", words:["压价","砍价","再降"], cat:"价格", d:"压价可能压缩到毛利红线以下", fix:"按毛利底线复核，低于 4% 需升档审批" },
-  { cls:"B", lvl:"info", words:["定金","订金","预付","预付款","首付"], cat:"交易要素", d:"对话涉及预付款安排，请核对是否与合同一致", fix:"核对预付比例、收款主体、到账时间" },
-  { cls:"B", lvl:"info", words:["水单","回款","到账","已付","付款凭证"], cat:"交易要素", d:"出现付款凭证线索，需做三流合一核对", fix:"核对收款方=合同主体、金额=发票金额" },
-  { cls:"B", lvl:"info", words:["账期","尾款","月结","分期"], cat:"交易要素", d:"涉及账期安排，需确认是否在红线内", fix:"成熟市场≤60天、欧洲≤45天、新兴预付≥30%", apply:{ id:"term", v:"60" } },
-  { cls:"B", lvl:"info", words:["合同","协议","签约","盖章","签字"], cat:"交易要素", d:"涉及书面文件，需确认是否已签署盖章", fix:"核对签字盖章页与合同主体一致性" },
-  { cls:"B", lvl:"info", words:["采购","报价","单价","总价","金额"], cat:"交易要素", d:"涉及价格条款，请核对与合同金额一致", fix:"核对单价×数量=总价，含税费口径" },
-  { cls:"C", lvl:"info", words:["同意","可以","没问题","就这么定","说好了","定下来","确认"], cat:"承诺", d:"聊天里的“同意”在法律上是承诺，合同没写就等于漏洞", fix:"把答应的事写成补充协议或邮件确认" },
-];
-
-function scanChat(text, source){
-  const out = [];
-  const t = text || "";
-  for(const k of CHAT_KW){
-    const hit = k.words.find(w => t.indexOf(w) >= 0);
-    if(!hit) continue;
-    const idx = t.indexOf(hit);
-    out.push({ cls:k.cls, lvl:k.lvl, word:hit, cat:k.cat, d:k.d, fix:k.fix,
-               apply:k.apply || null, source,
-               snip: t.slice(Math.max(0, idx-24), Math.min(t.length, idx+hit.length+24)).replace(/\s+/g," ") });
-  }
-  return out;
-}
-
-const CHAT = [];        // {id,name,size,blob,text,status}
-const CHAT_ALERTS = []; // scan results
-
-function renderChat(){
-  const list = $("chatList");
-  list.innerHTML = CHAT.length ? CHAT.map(c => {
-    const st = c.status || "待识别";
-    const cls = st.indexOf("已识别") === 0 ? "ok" : st.indexOf("失败") === 0 ? "bad" : "wait";
-    return `<div class="filerow">
-      <img class="thumb" src="${c.url || ""}" alt="">
-      <span class="fname">${c.name}</span>
-      <span class="ftag">${fmtSize(c.size)}</span>
-      <span class="fstat ${cls}">${st}</span>
-      <button class="btn btn-sm" data-cact="del" data-id="${c.id}">删除</button>
-    </div>`;
-  }).join("") : `<div class="muted" style="padding:4px 2px">还没有聊天截图。</div>`;
-}
-
-function renderChatAlerts(){
-  const box = $("chatAlerts");
-  if(!CHAT_ALERTS.length){ box.innerHTML = ""; return; }
-  const order = { A:0, B:1, C:2 };
-  const rows = [...CHAT_ALERTS].sort((a,b)=>order[a.cls]-order[b.cls]).map((a,i)=>`
-    <div class="finding ${a.lvl==="red"?"red":a.lvl==="amber"?"amber":"info"}">
-      <div class="t"><span>${a.cls} 类 · ${a.cat}　命中「${a.word}」</span>
-        <span class="ref">${a.source}</span></div>
-      <div class="d">${a.d}</div>
-      <div class="fix">建议：${a.fix}</div>
-      <div class="muted" style="margin-top:4px">原文：${a.snip}</div>
-
-    </div>`).join("");
-  box.innerHTML = `<div style="margin-top:10px"><b style="color:#1F3864">聊天提醒（${CHAT_ALERTS.length}）</b>
-    <span class="muted">　A 风险 ${CHAT_ALERTS.filter(x=>x.cls==="A").length} · B 要素 ${CHAT_ALERTS.filter(x=>x.cls==="B").length} · C 承诺 ${CHAT_ALERTS.filter(x=>x.cls==="C").length}</span></div>${rows}`;
-
-}
-
-/* =========================================================
    4. 报告
    ========================================================= */
 function buildReport(){
   const d = STATE.data;
   const rows = STATE.findings.map((x,i)=>`<tr>
     <td>${i+1}</td><td>${x.cat}</td><td>${x.lvl==="red"?"红":"黄"}</td>
-    <td>${x.title}</td><td>${x.d}</td><td>${x.fix}</td></tr>`).join("");
+    <td>${x.title}</td><td>${x.d}</td><td>${x.fix}</td>
+    <td>${x.disp||"未处置"}</td><td>${x.note||""}</td></tr>`).join("");
   const meta = [
     ["业务类型",$("bizType").selectedOptions[0].text],["目的国",d.market],
     ["客户/经销商",d.customer||"-"],["合同金额",(d.amount||"-")+" 万元"],
     ["业务编号",STATE.caseNo],["查核时间",STATE.ts],
     ["风险得分",STATE.score],["机器结论",STATE.verdict]
-  ];
-  if(d.contractNo) meta.push(["合同编号", d.contractNo]);
-  if(d.vinCode) meta.push(["VIN", d.vinCode]);
-  if(d.signDate) meta.push(["签约日期", d.signDate]);
-  if(CONTRACTS.length){ const cs=contractSummary(); meta.push(["合同档案", `${cs.total} 份${cs.avg!==null?` / 签章均分 ${cs.avg}`:""}${cs.missing?` / ${cs.missing} 份未判签章`:""}` ]); }
-  if(CHAT_ALERTS.length) meta.push(["聊天提醒", `A ${CHAT_ALERTS.filter(x=>x.cls==="A").length} / B ${CHAT_ALERTS.filter(x=>x.cls==="B").length} / C ${CHAT_ALERTS.filter(x=>x.cls==="C").length}`]);
-  const metaHtml = meta.map(([k,x])=>`<tr><td style="width:110px;background:#F7F9FC;font-weight:600">${k}</td><td>${x}</td></tr>`).join("");
+  ].map(([k,x])=>`<tr><td style="width:110px;background:#F7F9FC;font-weight:600">${k}</td><td>${x}</td></tr>`).join("");
 
-  const attRows = ATTACH.length
-    ? `<table class="rep-table"><tr><th>#</th><th>文件名</th><th>大小</th><th>解析状态</th></tr>${
-        ATTACH.map((a,i)=>`<tr><td>${i+1}</td><td>${a.name}</td><td>${fmtSize(a.size)}</td><td>${a.status||"待解析"}</td></tr>`).join("")
-      }</table>`
-    : `<p class="muted">本单未上传附件。</p>`;
-
-  const extRows = EXTRACT.length
-    ? `<table class="rep-table"><tr><th>字段</th><th>抽取值</th><th>置信</th><th>来源</th><th>是否应用</th></tr>${
-        EXTRACT.map(e=>`<tr><td>${e.label}</td><td>${e.value}</td><td>${e.conf==="high"?"高":e.conf==="mid"?"中":"低"}</td><td>${e.source}</td><td>${e.applied?"已应用":"未应用"}</td></tr>`).join("")
-      }</table>`
-    : `<p class="muted">未做字段抽取。</p>`;
-
-  // 章节动态编号：缺哪节就不占号
-  const CN = ["","一","二","三","四","五","六","七","八","九","十"];
-  const S = {}; let _k = 0;
-  S.concl = ++_k; S.issues = ++_k;
-  if(SUPPLEMENTS.length) S.sup = ++_k;
-  if(CHAT_ALERTS.length) S.chat = ++_k;
-  if(CONTRACTS.length) S.contracts = ++_k;
-  S.attach = ++_k; S.extract = ++_k; S.ai = ++_k;
-
-  const repHtml = `
+  $("report").innerHTML = `
   <div class="rep-h">汽车出口业务风险查核报告</div>
-  <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.7</div>
-  <table class="rep-table">${metaHtml}</table>
-  <h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.concl]}、查核结论</h4>
+  <div class="rep-sub">编号 ${STATE.caseNo}　｜　生成 ${STATE.ts}　｜　工作台 V1.0</div>
+  <table class="rep-table">${meta}</table>
+  <h4 style="margin:14px 0 6px;color:#1F3864">一、查核结论</h4>
   <p style="margin:0 0 8px">本次共触发 <b>${STATE.red}</b> 项红灯、<b>${STATE.amber}</b> 项黄灯，风险得分 <b>${STATE.score}</b>，
   机器判定为 <b>${STATE.verdict}</b>。</p>
-  <h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.issues]}、问题清单与处置</h4>
-  <table class="rep-table" style="table-layout:fixed">
-    <colgroup><col style="width:4%"><col style="width:7%"><col style="width:6%"><col style="width:23%"><col style="width:34%"><col style="width:26%"></colgroup>
-    <tr><th>#</th><th>环节</th><th>等级</th><th>问题</th><th>风险说明</th><th>处置建议</th></tr>
-    ${rows || '<tr><td colspan="6">未触发红线</td></tr>'}
+  <h4 style="margin:14px 0 6px;color:#1F3864">二、问题清单与处置</h4>
+  <table class="rep-table">
+    <tr><th>#</th><th>环节</th><th>等级</th><th>问题</th><th>风险说明</th><th>处置建议</th><th>人工处置</th><th>备注</th></tr>
+    ${rows || '<tr><td colspan="8">未触发红线</td></tr>'}
   </table>
-  ${SUPPLEMENTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.sup]}、补充发现（${SUPPLEMENTS.length}）</h4>
-  <table class="rep-table"><tr><th>#</th><th>标题</th><th>说明 / 建议</th></tr>
-  ${SUPPLEMENTS.map((x,i)=>`<tr><td>${i+1}</td><td>${String(x.title||"").replace(/</g,"&lt;")}</td><td style="white-space:pre-wrap">${String(x.detail||"").replace(/</g,"&lt;")}</td></tr>`).join("")}
-  </table>` : ""}
-  ${CHAT_ALERTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.chat]}、聊天风险提醒（${CHAT_ALERTS.length}）</h4>
-  <table class="rep-table"><tr><th>类别</th><th>命中词</th><th>环节</th><th>说明</th><th>建议</th><th>来源</th></tr>
-  ${CHAT_ALERTS.map(a=>`<tr><td>${a.cls}</td><td>${a.word}</td><td>${a.cat}</td><td>${a.d}</td><td>${a.fix}</td><td>${a.source}</td></tr>`).join("")}
-  </table>` : ""}
-  ${CONTRACTS.length ? `<h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.contracts]}、合同核对（${CONTRACTS.length} 份）</h4>
-  <table class="rep-table"><tr><th>合同</th><th>类型</th><th>签章</th><th>合同分</th><th>已核对</th></tr>
-  ${CONTRACTS.map(c=>`<tr><td>${c.name}</td><td>${typeName(c.type)}</td><td>${(SIGN_OPTS.find(o=>o[0]===c.sign)||["","未判定"])[1]}</td><td>${signScore(c)===null?"-":signScore(c)}</td><td>${c.confirmed?"是":"否"}</td></tr>`).join("")}
-  </table>` : ""}
-  <h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.attach]}、附件清单（${ATTACH.length}）</h4>
-  ${attRows}
-  <h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.extract]}、字段抽取来源（${EXTRACT.length}）</h4>
-  ${extRows}
-  <h4 style="margin:14px 0 6px;color:#1F3864">${CN[S.ai]}、AI 复核意见</h4>
+  <h4 style="margin:14px 0 6px;color:#1F3864">三、AI 复核意见</h4>
   <p style="white-space:pre-wrap;font-size:12px">${($("aiResult").value||"（未填写）").replace(/</g,"&lt;")}</p>
+  <h4 style="margin:14px 0 6px;color:#1F3864">四、人工审核</h4>
+  <table class="rep-table">
+    <tr><td style="width:110px;background:#F7F9FC;font-weight:600">审核人</td><td>${$("reviewer").value||"-"}</td>
+        <td style="width:110px;background:#F7F9FC;font-weight:600">日期</td><td>${$("reviewDate").value||"-"}</td></tr>
+    <tr><td style="background:#F7F9FC;font-weight:600">最终结论</td><td>${$("finalDecision").value||"-"}</td>
+        <td style="background:#F7F9FC;font-weight:600">签字</td><td></td></tr>
+    <tr><td style="background:#F7F9FC;font-weight:600">审核意见</td><td colspan="3">${($("reviewNote").value||"-").replace(/</g,"&lt;")}</td></tr>
+  </table>
   <p style="font-size:10.5px;color:#6B7280;margin-top:18px">
     本报告由规则引擎自动生成，规则来源《汽车出口公司风控体系 V1.0》六本 SOP。机器查核不免除人工审核责任。
   </p>`;
-
-  // 一份报告，两个落点：屏幕内（#reportView）与打印（#report）
-  $("report").innerHTML = repHtml;
-  const rv = $("reportView"); if(rv) rv.innerHTML = repHtml;
-  const rc = $("reportCard"); if(rc){ rc.classList.remove("hide"); }
 }
 
 /* =========================================================
@@ -1855,74 +955,6 @@ $("demoBtn").addEventListener("click", ()=>{
   toast("示例已载入（故意做成一笔“处处踩线”的业务）");
 });
 
-/* 示例二：真实的极氪 007 外销合同（JWCRU20240731-1） */
-$("demoBtn2").addEventListener("click", ()=>{
-  const set=(id,val)=>{const el=$(id); if(el) el.value=val;};
-  set("bizType","B"); visibleScope("B");
-  set("market","俄罗斯 / 中亚（EAEU）");
-  set("customer","Большанина Кристина Валерьевна（自然人）");
-  set("amount","25.4"); set("qty","1");
-  set("caseNo","RC-JWCRU20240731");
-  set("vinCode","L6T79NEE8RN025011"); set("contractNo","JWCRU20240731-1"); set("signDate","2024-07-31");
-
-  set("srcType","外采"); set("owner","待核实"); set("invoice","待补"); set("vin","是");
-  set("insp",""); set("soh",""); set("aging",""); set("deposit",""); set("supGrade","A");
-  set("newish","否"); set("aftersaleDoc","不适用"); set("regNo","");
-
-  set("mode","公路口岸"); set("incoterm","CIP"); set("carrier","未知");
-  set("seaRoute","直航目的港"); set("blType","正本提单"); set("destAgent","无");
-  set("insurance","仅基本险"); set("insCover","不足 110%"); set("forwarder","有 NVOCC");
-  set("domesticCarrier","有道路运输许可"); set("tempPlate",""); set("lashing","符合船司标准");
-  set("demurrage","已约定分担"); set("soc",""); set("un","不适用");
-  set("arrivalPdi","未做"); set("detention","7 天以内");
-
-  set("docs3","是"); set("buyOrder","否"); set("cert","未取得"); set("network","无"); set("pod","缺失");
-  set("licenseNo",""); set("declarationNo","");
-
-  set("term","0"); set("prepay","0"); set("credit","未投保"); set("payPath","公司对公账户");
-  set("fx",""); set("creditScore","");
-
-  set("declValue","与市场价相符"); set("route","直航目的国"); set("broker","白名单报关行");
-  set("carAge",""); set("drive","左舵（符合目的国）"); set("emission","符合目的国");
-
-  set("exclusive","否"); set("exitClause","不适用"); set("attain",""); set("complianceW","30");
-  set("team","派驻一号位 + 属地业务总（双核）"); set("dualLine","是");
-
-  // 合同档案 + 抽取记录，让报告里能出现“合同核对”和“抽取来源”
-  CONTRACTS.length = 0;
-  CONTRACTS.push({
-    id:"k-zeekr", name:"1-极氪007-025011-销售合同&PI.pdf", text:"", type:"export",
-    sure:true, score:10, gap:9, sign:"seal", confirmed:true,
-    fields:{
-      amount:"USD 35,326", unitPrice:"35,326", signDate:"2024-07-31",
-      delivery:"60 个工作日内", incoterm:"CIP", loadPort:"霍尔果斯", destPort:"莫斯科",
-      prepay:"未约定（按 0% 计）", term:"未约定", payMethod:"未约定",
-      arbitration:"CIETAC 西南分会（适用中国法）", amountWords:"—"
-    }
-  });
-  renderContracts();
-
-  EXTRACT.length = 0;
-  [
-    ["contractNo","合同编号","JWCRU20240731-1","high","已应用"],
-    ["amount","合同金额（万元）","25.4","mid","已应用"],
-    ["incoterm","贸易术语","CIP","high","已应用"],
-    ["prepay","预付比例（%）","0","high","已应用"],
-    ["term","账期（天）","0","high","已应用"],
-    ["vinCode","VIN 车架号","L6T79NEE8RN025011","high","已应用"]
-  ].forEach(([key,label,value,conf,st])=>{
-    EXTRACT.push({ key, label, target:key, conf, value, raw:[value], snippet:"（示例数据）",
-      source:"1-极氪007-025011-销售合同&PI.pdf", conflict:false, applied:true, confirmed:true });
-  });
-  renderExtract();
-  CONFIRMED = true;
-
-  toast("已载入极氪 007 真实合同（6 红 4 黄，得分 0）");
-});
-
-$("supAdd").addEventListener("click", addSup);
-$("supDetail").addEventListener("keydown", e=>{ if(e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); addSup(); } });
-
 $("resetBtn").addEventListener("click", ()=>{
   if(!confirm("清空当前所有输入和查核结果？")) return;
   document.querySelectorAll(".pane.left input,.pane.left select,.pane.left textarea").forEach(el=>{
@@ -1947,58 +979,13 @@ $("copyPrompt").addEventListener("click", async ()=>{
   catch(e){ $("aiPrompt").select(); document.execCommand("copy"); toast("已复制"); }
 });
 
-/* ---- 导入 JSON：AI 读完后一键填表 ---- */
-function fillFromObject(o){
-  let n = 0;
-  Object.entries(o || {}).forEach(([k, val]) => {
-    const el = document.getElementById(k);
-    if(!el || val === null || val === undefined) return;
-    const v = String(val);
-    if(el.tagName === "SELECT"){
-      const opt = [...el.options].find(x => x.text === v || x.value === v);
-      if(opt){ el.value = opt.value || opt.text; n++; }
-    } else { el.value = v; n++; }
-  });
-  return n;
-}
-
-$("importBtn").addEventListener("click", () => $("importInput").click());
-$("importInput").addEventListener("change", async e => {
-  const f = e.target.files[0]; if(!f) return;
-  try{
-    const j = JSON.parse(await f.text());
-    const payload = j.inputs || j;
-    const n = fillFromObject(payload);
-    if(Array.isArray(j.contracts) && j.contracts.length){
-      CONTRACTS.length = 0;
-      j.contracts.forEach(c => CONTRACTS.push(Object.assign({ confirmed:true, sign:"", fields:{} }, c)));
-      renderContracts();
-    }
-    if(Array.isArray(j.supplements)){
-      SUPPLEMENTS.length = 0;
-      j.supplements.forEach(x => SUPPLEMENTS.push(x));
-      renderSup();
-    }
-    if(payload.bizType) visibleScope(payload.bizType);
-    toast(`已导入 ${n} 个字段${j.contracts ? `、${j.contracts.length} 份合同` : ""}${j.supplements ? `、${j.supplements.length} 条补充发现` : ""}`);
-    updateSteps(1);
-  }catch(err){
-    toast("JSON 解析失败：" + err.message);
-  }
-  e.target.value = "";
-});
-
 $("signBtn").addEventListener("click", ()=>{
-  if(!STATE.ts){ toast("先运行一次查核"); return; }
-  buildReport();
-  updateSteps(3);
+  if(!$("reviewer").value.trim()){ toast("请填写审核人"); return; }
+  if(!$("finalDecision").value){ toast("请选择最终结论"); return; }
+  buildReport(); updateSteps(4);
   toast("报告已生成，可打印或导出");
-  const rc = $("reportCard"); if(rc) rc.scrollIntoView({behavior:"smooth"});
+  $("report").scrollIntoView({behavior:"smooth"});
 });
-
-$("printBtn2").addEventListener("click", () => $("printBtn").click());
-$("jsonBtn2").addEventListener("click", () => $("jsonBtn").click());
-$("csvBtn2").addEventListener("click", () => $("csvBtn").click());
 
 $("printBtn").addEventListener("click", ()=>{
   if(!STATE.ts){ toast("先运行查核"); return; }
@@ -2007,19 +994,12 @@ $("printBtn").addEventListener("click", ()=>{
 $("jsonBtn").addEventListener("click", ()=>{
   if(!STATE.ts){ toast("先运行查核"); return; }
   const out = {
-    tool:"汽车出口SOP风险控制工作台", version:"1.7",
+    tool:"汽车出口SOP风险控制工作台", version:"1.0",
     caseNo:STATE.caseNo, ts:STATE.ts, inputs:STATE.data,
     score:STATE.score, verdict:STATE.verdict, red:STATE.red, amber:STATE.amber,
-    supplements: SUPPLEMENTS.map(x => ({ title: x.title, detail: x.detail })),
-    contracts: CONTRACTS.map(c=>({ name:c.name, type:c.type, typeName:typeName(c.type), sign:c.sign, signScore:signScore(c), confirmed:!!c.confirmed, fields:c.fields })),
-    contractSummary: contractSummary(),
-    confirmedFields: EXTRACT.filter(e=>e.confirmed).map(e=>e.key),
-    attachments: ATTACH.map(a => ({ name:a.name, type:a.type, size:a.size, status:a.status })),
-    extraction: EXTRACT.map(e => ({ field:e.key, label:e.label, value:e.value, confidence:e.conf, source:e.source, applied:e.applied, confirmed:!!e.confirmed })),
-    chatAlerts: CHAT_ALERTS.map(a => ({ cls:a.cls, word:a.word, category:a.cat, level:a.lvl, source:a.source })),
     findings:STATE.findings.map(x=>({id:x.id,cat:x.cat,level:x.lvl,ref:x.ref,title:x.title,disp:x.disp,note:x.note})),
     aiReview:$("aiResult").value,
-
+    review:{reviewer:$("reviewer").value,date:$("reviewDate").value,decision:$("finalDecision").value,note:$("reviewNote").value}
   };
   const blob = new Blob([JSON.stringify(out,null,2)],{type:"application/json;charset=utf-8"});
   const a = document.createElement("a");
@@ -2028,9 +1008,9 @@ $("jsonBtn").addEventListener("click", ()=>{
 });
 $("csvBtn").addEventListener("click", ()=>{
   if(!STATE.ts){ toast("先运行查核"); return; }
-  const head = ["编号","环节","等级","条款","问题","风险说明","处置建议"];
+  const head = ["编号","环节","等级","条款","问题","风险说明","处置建议","人工处置","备注"];
   const lines = [head.join(",")].concat(STATE.findings.map(x=>
-    [x.id,x.cat,x.lvl==="red"?"红":"黄",x.ref,x.title,x.d,x.fix]
+    [x.id,x.cat,x.lvl==="red"?"红":"黄",x.ref,x.title,x.d,x.fix,x.disp||"",x.note||""]
       .map(y=>`"${String(y).replace(/"/g,'""')}"`).join(",")));
   const blob = new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
   const a = document.createElement("a");
@@ -2040,7 +1020,7 @@ $("csvBtn").addEventListener("click", ()=>{
 
 $("saveBtn").addEventListener("click", ()=>{
   const all = JSON.parse(localStorage.getItem("rc_cases")||"[]");
-  const rec = {caseNo: v("caseNo")||("RC-"+Date.now().toString().slice(-8)), ts:new Date().toLocaleString("zh-CN"), data:collect(), sup:SUPPLEMENTS.slice()};
+  const rec = {caseNo: v("caseNo")||("RC-"+Date.now().toString().slice(-8)), ts:new Date().toLocaleString("zh-CN"), data:collect()};
   all.unshift(rec); localStorage.setItem("rc_cases", JSON.stringify(all.slice(0,20)));
   toast("草稿已保存到本机");
 });
@@ -2050,149 +1030,12 @@ $("histBtn").addEventListener("click", ()=>{
   const pick = prompt("输入序号载入（0 最新）：\n" + all.map((r,i)=>`${i}. ${r.caseNo}  ${r.ts}`).join("\n"), "0");
   const idx = parseInt(pick); if(isNaN(idx)||!all[idx]) return;
   Object.entries(all[idx].data).forEach(([k,val])=>{ const el=$(k); if(el) el.value=val; });
-  SUPPLEMENTS.length = 0; (all[idx].sup||[]).forEach(x=>SUPPLEMENTS.push(x)); renderSup();
   visibleScope(v("bizType")); toast("已载入 " + all[idx].caseNo);
 });
 
-/* ---- 附件 ---- */
-$("dropzone").addEventListener("click", () => $("fileInput").click());
-$("fileInput").addEventListener("change", e => { addFiles(e.target.files); e.target.value = ""; });
-["dragenter","dragover"].forEach(ev => $("dropzone").addEventListener(ev, e => { e.preventDefault(); $("dropzone").classList.add("over"); }));
-["dragleave","drop"].forEach(ev => $("dropzone").addEventListener(ev, e => { e.preventDefault(); $("dropzone").classList.remove("over"); }));
-$("dropzone").addEventListener("drop", e => { if(e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
-
-$("fileList").addEventListener("click", async e => {
-  const b = e.target.closest("button[data-act]"); if(!b) return;
-  const rec = ATTACH.find(x => x.id === b.dataset.id); if(!rec) return;
-  if(b.dataset.act === "del"){
-    await storeDel(rec.id);
-    const i = ATTACH.indexOf(rec); if(i >= 0) ATTACH.splice(i, 1);
-    for(let k = EXTRACT.length - 1; k >= 0; k--) if(EXTRACT[k].source === rec.name) EXTRACT.splice(k, 1);
-    renderFiles(); renderExtract();
-  } else if(b.dataset.act === "parse"){
-    await extractOne(rec);
-    scheduleCheck();
-  } else if(b.dataset.act === "view"){
-    $("modalTitle").textContent = rec.name;
-    $("modalBody").textContent = (rec.text || "").slice(0, 20000) || "（没有文本）";
-    $("textModal").classList.remove("hide");
-  } else if(b.dataset.act === "ocr"){
-    try{
-      const t = await ocrFile(rec);
-      if(t && t.replace(/\s/g,"").length > 10){
-        rec.text = t; rec.status = "已抽取(OCR)"; renderFiles(); runExtract(t, rec.name); scheduleCheck();
-      } else { rec.status = "OCR 无结果"; renderFiles(); toast("OCR 没识别出文字，换张更清晰的图，或直接粘贴文本"); }
-    }catch(err){
-      rec.status = "OCR 失败"; renderFiles();
-      toast("OCR 引擎加载失败（需联网）：" + err.message);
-    }
-  }
-});
-
-$("modalClose").addEventListener("click", () => $("textModal").classList.add("hide"));
-$("textModal").addEventListener("click", e => { if(e.target.id === "textModal") $("textModal").classList.add("hide"); });
-$("modalCopy").addEventListener("click", async () => {
-  try{ await navigator.clipboard.writeText($("modalBody").textContent); toast("已复制全文"); }
-  catch(e){ toast("复制失败，请手动选择"); }
-});
-
-$("extractAllBtn").addEventListener("click", async () => {
-  const todo = ATTACH.filter(a => !a.text && !["png","jpg","jpeg"].includes(extOf(a.name)));
-  if(!todo.length){ toast("没有可自动解析的文件（图片请单独点 OCR）"); return; }
-  for(const a of todo) await extractOne(a);
-  scheduleCheck();
-});
-
-$("applyHighBtn").addEventListener("click", () => {
-  const idx = EXTRACT.map((e,i) => ({e,i})).filter(x => x.e.target && x.e.conf === "high" && !x.e.conflict && !x.e.applied);
-  if(!idx.length){ toast("没有可一键应用的高置信项"); return; }
-  idx.forEach(x => applyExtract(x.i));
-  toast(`已应用 ${idx.length} 项高置信字段`);
-  scheduleCheck();
-});
-
-$("pasteExtractBtn").addEventListener("click", () => {
-  const t = $("pasteText").value;
-  if(!t.trim()){ toast("先粘贴一段文本"); return; }
-  runExtract(t, "粘贴文本");
-});
-
-let checkTimer = null;
-function scheduleCheck(){
-  if(!EXTRACT.length && !ATTACH.length) return;
-  clearTimeout(checkTimer);
-  checkTimer = setTimeout(() => { try{ runCheck(); }catch(e){} }, 450);
-}
-
-/* ---- Tab 切换 ---- */
-document.querySelectorAll(".tab").forEach(tb => {
-  tb.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
-    tb.classList.add("on");
-    const k = tb.dataset.tab;
-    $("tabContract").classList.toggle("hide", k !== "contract");
-    $("tabChat").classList.toggle("hide", k !== "chat");
-  });
-});
-
-
-/* ---- 聊天截图 ---- */
-async function addChat(files){
-  for(const f of files){
-    if(!/\.(png|jpe?g)$/i.test(f.name)){ toast("聊天截图只支持 PNG / JPG"); continue; }
-    CHAT.push({ id:"c"+Date.now()+Math.random().toString(36).slice(2,6), name:f.name, size:f.size,
-                blob:f, url:URL.createObjectURL(f), status:"待识别" });
-  }
-  renderChat();
-  $("chatHint").textContent = `已添加 ${CHAT.length} 张截图，点「识别并扫描关键词」`;
-}
-
-$("chatDrop").addEventListener("click", () => $("chatInput").click());
-$("chatInput").addEventListener("change", e => { addChat(e.target.files); e.target.value = ""; });
-["dragenter","dragover"].forEach(ev => $("chatDrop").addEventListener(ev, e => { e.preventDefault(); $("chatDrop").classList.add("over"); }));
-["dragleave","drop"].forEach(ev => $("chatDrop").addEventListener(ev, e => { e.preventDefault(); $("chatDrop").classList.remove("over"); }));
-$("chatDrop").addEventListener("drop", e => { if(e.dataTransfer.files.length) addChat(e.dataTransfer.files); });
-
-$("chatList").addEventListener("click", e => {
-  const b = e.target.closest("button[data-cact]"); if(!b) return;
-  const rec = CHAT.find(x => x.id === b.dataset.id); if(!rec) return;
-  CHAT.splice(CHAT.indexOf(rec), 1);
-  for(let i = CHAT_ALERTS.length - 1; i >= 0; i--) if(CHAT_ALERTS[i].source === rec.name) CHAT_ALERTS.splice(i, 1);
-  renderChat(); renderChatAlerts();
-});
-
-$("chatScanBtn").addEventListener("click", async () => {
-  const todo = CHAT.filter(c => !c.text);
-  if(!todo.length){ toast("没有待识别的截图"); return; }
-  for(const c of todo){
-    c.status = "识别中…"; renderChat();
-    try{
-      const t = await ocrCanvas(c.blob, p => { c.status = "OCR " + Math.round(p*100) + "%"; renderChat(); });
-      if(!t || t.replace(/\s/g,"").length < 4){ c.status = "识别失败（图太糊）"; renderChat(); continue; }
-      c.text = t; c.status = "已识别"; renderChat();
-      scanChat(t, c.name).forEach(a => {
-        if(!CHAT_ALERTS.some(x => x.source === a.source && x.word === a.word && x.snip === a.snip)) CHAT_ALERTS.push(a);
-      });
-      renderChatAlerts();
-    }catch(err){
-      c.status = "OCR 失败"; renderChat();
-      toast("OCR 引擎需联网：" + err.message);
-    }
-  }
-  $("chatHint").textContent = `已扫到 ${CHAT_ALERTS.length} 条提醒（A 风险 ${CHAT_ALERTS.filter(x=>x.cls==="A").length} · B 要素 ${CHAT_ALERTS.filter(x=>x.cls==="B").length} · C 承诺 ${CHAT_ALERTS.filter(x=>x.cls==="C").length}）`;
-});
-
 /* init */
-storeAll().then(rows => {
-  rows.sort((a,b) => a.id > b.id ? 1 : -1).forEach(r => {
-    const rec = { id:r.id, name:r.name, size:r.size, type:r.type, blob:r.blob, status:"待解析" };
-    if(/\.(png|jpe?g)$/i.test(r.name || "")) rec.url = URL.createObjectURL(r.blob);
-    ATTACH.push(rec);
-  });
-  if(rows.length) renderFiles();
-});
-renderFiles();
 visibleScope("A");
+$("reviewDate").value = today();
 </script>
 </body>
 </html>

@@ -23,7 +23,7 @@
 ```markdown
 # 汽车出口业务风险查核报告
 
-编号：RC-YYYYMMDD-NNN　｜　查核时间：YYYY-MM-DD HH:mm　｜　规则版本：v1.2（62 条）
+编号：RC-YYYYMMDD-NNN　｜　查核时间：YYYY-MM-DD HH:mm　｜　规则版本：v1.1（62 条）
 
 ## 一、业务要素
 | 项 | 值 |
@@ -41,24 +41,14 @@
 |---|---|---|---|---|---|---|---|
 | 1 | 车源 | 🔴 | S01 | 权属状态异常：查封 | … | … | 已整改（附解封证明） |
 
-## 四、附件与抽取来源
-
-| 附件 | 类型 | 解析状态 |
-|---|---|---|
-| contract-HT2026-0188.pdf | PDF | 已抽取 |
-
-| 字段 | 抽取值 | 置信 | 已应用 |
-|---|---|---|---|
-| 合同编号 | HT-2026-0188 | 高 | 是 |
-
-## 五、处置要求
+## 四、处置要求
 1. （按优先级列 3–5 条，每条写清责任人与期限）
 
-## 六、人工审核
+## 五、人工审核
 - 审核人：　　- 日期：　　- 最终结论：放行 / 带条件 / 缓做 / 禁行
 - 审核意见：
 
-## 七、声明
+## 六、声明
 本报告由规则引擎生成，规则来源见 references/。机器查核不免除人工审核责任，
 不构成法律、税务或投资建议。
 ```
@@ -104,21 +94,6 @@
       "disp": "已整改", "note": "已取得解封裁定，车管所核验通过"
     }
   ],
-  "attachments": [
-    { "name": "contract-HT2026-0188.pdf", "type": "application/pdf", "size": 184320, "status": "已抽取" }
-  ],
-  "extraction": [
-    { "field": "contractNo", "label": "合同编号", "value": "HT-2026-0188", "confidence": "high", "source": "contract-HT2026-0188.pdf", "applied": true },
-    { "field": "incoterm", "label": "贸易术语", "value": "DDP", "confidence": "high", "source": "contract-HT2026-0188.pdf", "applied": true }
-  ],
-    "contracts": [
-    { "name": "外贸合同.pdf", "type": "export", "typeName": "外贸合同", "sign": "both", "signScore": 100, "confirmed": true }
-  ],
-  "contractConfidence": "high",
-  "confirmedFields": ["contractNo", "incoterm", "prepay"],
-  "chatAlerts": [
-    { "cls": "A", "word": "私户", "category": "资金", "level": "red", "source": "chat-01.png" }
-  ],
   "aiReview": "（大模型复核意见，可空）",
   "review": {
     "reviewer": "张三 / 风控中心", "date": "2026-12-08",
@@ -137,8 +112,6 @@
 | `verdict` | enum | 放行 / 带条件放行 / 缓做 / 禁行 |
 | `findings[].level` | enum | `red` / `amber` |
 | `findings[].disp` | enum | 已整改 / 已升级审批 / 驳回（附理由）/ 接受风险（需上级签批） |
-| `attachments[]` | array | 附件清单：名称、类型、字节数、解析状态（v1.2 起） |
-| `extraction[]` | array | 抽取记录：字段、值、置信度、来源文件、是否已应用（v1.2 起） |
 | `review.decision` | enum | 与 verdict 同集合 |
 
 ---
